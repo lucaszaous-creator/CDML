@@ -1289,7 +1289,7 @@
                                 </ul>
                             </section>
                         }
-                        <div class="detalhe__pe">
+                        <div class="detalhe__pe"><MaisAcoes />
                             @if (Usuario.Pode(P.ListaDeEspera))
                             {
                                 <Botao Tipo="principal" Largo="true" OnClick="() => AbrirProcura(e)" data-acao="procurar-para">Procurar horário</Botao>
@@ -1352,7 +1352,7 @@
                         </dl>
                         <SeloDoWhatsAppNoAgendamento AgendamentoId="a.AgendamentoId" />
                         @if (a.AvisoDeCarteirinha is { } aviso) {<Aviso Tipo="atencao">@aviso</Aviso>}
-                        <div class="detalhe__pe">
+                        <div class="detalhe__pe"><MaisAcoes />
                             @if (a.Situacao == SituacaoDoAgendamento.Agendado && Usuario.Pode(P.Agendar))
                             {
                                 <Botao Tipo="principal" Largo="true" OnClick="() => ConfirmarAsync(a)" data-acao="confirmar">Confirmar presença</Botao>

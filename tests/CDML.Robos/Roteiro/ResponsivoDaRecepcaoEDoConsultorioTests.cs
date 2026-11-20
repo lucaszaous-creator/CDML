@@ -17,6 +17,7 @@ public sealed class ResponsivoDaRecepcaoEDoConsultorioTests(AmbienteDosRobos amb
     /// <summary>(nome da pasta, perfil do "ver como", endereço, seletor a clicar depois de abrir, ou nulo).</summary>
     private static readonly (string Nome, string Perfil, string Endereco, string? Clique)[] Telas =
     [
+        ("recepcao-do-dia-carregando", "recepcao", "/recepcao", "@carregando"),
         ("recepcao-do-dia", "recepcao", "/recepcao", null),
         ("recepcao-do-dia-detalhe", "recepcao", "/recepcao", "main tbody tr[data-linha]"),
         ("agenda", "recepcao", "/recepcao/agenda", null),
@@ -49,6 +50,20 @@ public sealed class ResponsivoDaRecepcaoEDoConsultorioTests(AmbienteDosRobos amb
                     s.Passo($"{nome} em {largura}");
                     await p.GotoAsync($"/previa/ver-como?perfil={perfil}");
                     await s.EsperarAsync();
+                    if (clique == "@carregando")
+                    {
+                        // D004: o que a pessoa vê no primeiro meio segundo (antes de a fila chegar): esqueleto, nunca branco.
+                        await p.GotoAsync(endereco.TrimStart('/'), new() { WaitUntil = WaitUntilState.Commit });
+                        await p.WaitForTimeoutAsync(500);
+                        var dirC = Path.Combine(pasta, nome);
+                        Directory.CreateDirectory(dirC);
+                        await p.ScreenshotAsync(new() { Path = Path.Combine(dirC, $"{largura}.png") });
+                        var vazio = await p.EvaluateAsync<bool>("() => { const m = document.querySelector('main'); return !!m && m.innerText.trim().length < 40 && !m.querySelector('.esqueleto'); }");
+                        relatorio.Add(vazio ? $"{largura} {nome}: BRANCO no carregamento (sem esqueleto)" : $"{largura} {nome}: ok");
+                        await s.EsperarAsync();
+                        continue;
+                    }
+
                     await s.IrParaAsync(endereco);
                     await s.EsperarAsync();
                     var semAlvo = false;

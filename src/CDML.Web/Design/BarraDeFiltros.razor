@@ -17,6 +17,14 @@
         {
             <Busca Rotulo="@RotuloDaBusca" Id="@($"{Id}-busca")" Valor="@Estado.Busca" ValorChanged="BuscarAsync" Larga="BuscaLarga" />
         }
+        @if (Principais.Count + Secundarios.Count > 0)
+        {
+            @* D016 (dossiê, 20/11): no celular, as pílulas e "Mais filtros" ficam atrás de "Filtros (n)" (n = filtros ligados);
+               tocando, abrem logo abaixo, na largura toda. Caixa de marcar + rótulo: sem script, sem mexer no estado. Acima de
+               767 não aparece. *@
+            <input type="checkbox" class="filtros-celular__chave" id="@($"{Id}-filtros-celular")" aria-label="Filtros" data-filtros-celular />
+            <label class="filtros-celular__botao" for="@($"{Id}-filtros-celular")"><Icone Nome="barras" /><span>Filtros</span>@if (Chips.Count > 0) {<span class="num">@Chips.Count</span>}</label>
+        }
         @foreach (var d in Principais)
         {
             var def = d;

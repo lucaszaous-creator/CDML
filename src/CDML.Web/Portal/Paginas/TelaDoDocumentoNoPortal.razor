@@ -11,13 +11,13 @@
     <section class="portal__cartao" data-documento-nao-encontrado>
         <h1 class="portal__titulo">Documento não encontrado</h1>
         <p class="suave">Ele não existe ou não é seu. Volte à lista de documentos.</p>
-        <a class="botao botao--toque" href="/portal/documentos">Voltar aos documentos</a>
+        <a class="botao botao--secundario botao--toque" href="/portal/documentos">Voltar aos documentos</a>
     </section>
 }
 else if (_doc is { } d)
 {
     <div class="portal__acoes-documento">
-        <a class="botao botao--toque" href="/portal/documentos">Voltar</a>
+        <a class="botao botao--secundario botao--toque" href="/portal/documentos">Voltar</a>
         <button type="button" class="botao botao--principal botao--toque" onclick="window.print()">Imprimir ou salvar em PDF</button>
     </div>
     <article class="declaracao portal__folha" aria-label="@d.Titulo" data-folha="@d.Tipo">

@@ -58,7 +58,7 @@
                 </dl>
                 <Aviso Tipo="atencao" data-motivo>@a.Motivo</Aviso>
                 @if (_r is { Ok: false } r) {<Aviso Tipo="erro" data-recusa>@r.Mensagem</Aviso>}
-                <div class="detalhe__pe">
+                <div class="detalhe__pe"><MaisAcoes />
                     @if (Usuario.Pode(F.Lancar)) {<Botao Tipo="principal" Largo="true" OnClick="() => CriarAsync(a)" RotuloAoGravar="Criando…" data-acao="criar-guia">Criar a guia de novo</Botao>}
                     <Botao Tipo="texto" Compacto="true" Href="faturamento/guias" data-acao="guia-a-mao">Criar a guia à mão, em Guias</Botao>
                 </div>

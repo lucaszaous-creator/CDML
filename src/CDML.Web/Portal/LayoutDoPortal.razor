@@ -1,7 +1,7 @@
 @inherits LayoutComponentBase
 @* O portal do paciente: sem o menu da equipe. No celular, a barra de abas fica embaixo, ao alcance do polegar; na tela larga,
    as abas sobem para o topo. Páginas de servidor, leves (decisão do dono, 19/11/2026: o portal é totalmente responsivo). *@
-<HeadContent><link rel="stylesheet" href="css/portal.css" /></HeadContent>
+@* O CSS do portal vem no <head> do App.razor (D015), antes do primeiro desenho; não pelo HeadContent, que chegava por último. *@
 <div class="portal">
     <header class="portal__topo">
         <a class="portal__marca" href="/portal" aria-label="Início do portal"><Logotipo /></a>

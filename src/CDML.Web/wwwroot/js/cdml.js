@@ -293,3 +293,38 @@
     }
   };
 })();
+
+/* D005 (dossiê, 20/11): faixa que rola de lado (abas, filtros em pílula, números do topo no celular) diz que há mais.
+   Marca a faixa com data-mais-antes / data-mais-depois conforme o que ficou fora da vista; o CSS esmaece a borda desse
+   lado (celular.css). Recalcula ao rolar a faixa, ao mudar o tamanho e quando a tela troca (Blazor reescreve o DOM). */
+(function () {
+  var SELETOR = '.segmentado--abas, .abas, .filtros, .grade:has(> .indicador), .barra-filtros__pilulas';
+  function marcar(el) {
+    var mais = el.scrollWidth - el.clientWidth > 1;
+    var antes = mais && el.scrollLeft > 1;
+    var depois = mais && el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    if (antes) el.setAttribute('data-mais-antes', ''); else el.removeAttribute('data-mais-antes');
+    if (depois) el.setAttribute('data-mais-depois', ''); else el.removeAttribute('data-mais-depois');
+  }
+  var pendente = false;
+  function todas() {
+    if (pendente) return;
+    pendente = true;
+    requestAnimationFrame(function () {
+      pendente = false;
+      var lista;
+      try { lista = document.querySelectorAll(SELETOR); } catch (e) { lista = document.querySelectorAll('.segmentado--abas, .abas, .filtros'); }
+      lista.forEach(marcar);
+    });
+  }
+  document.addEventListener('scroll', function (e) {
+    var el = e.target;
+    if (el && el.nodeType === 1 && el.matches && (function () { try { return el.matches(SELETOR); } catch (x) { return false; } })()) marcar(el);
+  }, true);
+  window.addEventListener('resize', todas);
+  document.addEventListener('DOMContentLoaded', function () {
+    todas();
+    new MutationObserver(todas).observe(document.body, { childList: true, subtree: true });
+  });
+})();
+

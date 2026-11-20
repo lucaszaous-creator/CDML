@@ -91,8 +91,8 @@
 /* ── Recepção do dia por tamanho de aparelho (dono, 19/11/2026: "modelar o design pra ficar responsivo", não só encaixotar) ──
    Tablet (até 1023): a coluna Etapa sai; a Situação já diz em que ponto o paciente está, e o nome ganha a largura.
    Celular (até 767): o cartão do paciente é desenhado para o polegar:
-     linha 1: a hora e o nome (o que a recepcionista procura primeiro);
-     linha 2: o profissional e o tipo;
+     linha 1: o nome (o que a recepcionista procura primeiro);
+     linha 2: a hora e o profissional com o tipo;
      linha 3: os selos (situação, pagamento, prioridade), lado a lado;
      linha 4: a próxima ação ("Receber", "Chegou", "Chamar"), à direita, em alvo de 48.
    "Buscar paciente" sai do topo (a lupa da barra do celular já busca); os avisos da mesa põem a ação embaixo do texto. */
@@ -100,10 +100,10 @@
   .tabela th.col-etapa, .tabela-caixa .tabela td.col-etapa { display: none; }
 }
 @media (max-width: 767px) {
-  .tabela-caixa .tabela tr > td.col-hora { order: -2; flex: 0 0 auto; font: var(--tipo-titulo-cartao); }
-  .tabela-caixa .tabela tr > td.col-hora ~ td.col-folga { order: -1; flex: 1 1 0; min-width: 0; }
+  /* Linha 1: o nome, na largura toda (o padrão do cartão). Linha 2: a hora ao lado do profissional. */
+  .tabela-caixa .tabela tr > td.col-hora { flex: 0 0 auto; font: var(--tipo-titulo-cartao); }
   /* mesa.css limita esta célula a 160 (computador); no cartão ela é a linha inteira. */
-  .tabela-caixa .tabela tr[data-situacao] > td.col-profissional, .tabela-caixa .tabela tr > td.col-profissional { flex: 1 1 100%; max-width: 100%; }
+  .tabela-caixa .tabela tr[data-situacao] > td.col-profissional, .tabela-caixa .tabela tr > td.col-profissional { flex: 1 1 0; min-width: 0; max-width: 100%; }
   .tabela-caixa .tabela td.situacao-na-fila { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: var(--esp-4); }
   .tabela-caixa .tabela td.situacao-na-fila > * + * { margin-top: 0; }
   .tabela-caixa .tabela td.acao-na-linha { flex: 1 1 100%; display: flex; justify-content: flex-end; gap: var(--esp-16); margin-left: 0; }
@@ -111,4 +111,19 @@
   .pagina__cab [data-acao=pacientes] { display: none; }
   .alertas-da-mesa .aviso { flex-wrap: wrap; row-gap: var(--esp-8); }
   .alertas-da-mesa .aviso__texto { flex: 1 1 0; min-width: 75%; }
+}
+
+/* ── D011 (dossiê, 20/11): no celular, as ações da Recepção do dia ao alcance do polegar ─────────────────────────────────
+   "Chegou sem horário" e "Encaixar paciente" ficavam no alto. No celular elas viram uma barra presa embaixo, lado a lado,
+   logo acima da barra do app (--altura-barra-de-baixo, do Design), e a lista ganha folga para o último cartão não ficar
+   escondido. "Buscar paciente" já saiu do topo (a lupa da barra busca). Tablet e computador não mudam. */
+@media (max-width: 767px) {
+  .pagina__cab:has([data-acao=encaixe]) [data-acoes-da-pagina] {
+    position: fixed; left: 0; right: 0; bottom: var(--altura-barra-de-baixo); z-index: var(--z-menu);
+    display: flex; flex-wrap: nowrap; gap: var(--esp-8); margin: 0;
+    padding: var(--esp-8) calc(var(--esp-16) + var(--seguro-direita)) var(--esp-8) calc(var(--esp-16) + var(--seguro-esquerda));
+    background: var(--cor-superficie); border-top: var(--traco-1) solid var(--cor-borda);
+  }
+  .pagina__cab:has([data-acao=encaixe]) [data-acoes-da-pagina] .botao { flex: 1 1 0; min-height: var(--controle-48); justify-content: center; }
+  .app__conteudo:has([data-acao=encaixe]) { padding-bottom: calc(var(--altura-barra-de-baixo) + var(--controle-48) + var(--esp-32)); }
 }

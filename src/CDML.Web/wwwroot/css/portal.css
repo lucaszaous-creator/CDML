@@ -112,3 +112,18 @@
   .portal__conteudo { padding: 0; max-width: none; }
   .portal { background: var(--cor-superficie); }
 }
+
+/* ── O início como aplicativo (dossiê, 20/11: o portal vai à cliente no celular) ──────────────────────────────────────────
+   Os três números viram linhas de toque num cartão só, como a lista de um app de banco: rótulo e apoio à esquerda, o
+   número à direita e a seta. Cada linha tem 64 de altura (toque folgado) e um fio entre elas. Igual em todo tamanho. */
+.portal__atalhos { padding: 0; gap: 0; overflow: hidden; }
+.portal__atalho { display: flex; align-items: center; gap: var(--esp-16); min-height: var(--alt-64); padding: var(--esp-8) var(--esp-16);
+  color: var(--cor-texto); text-decoration: none; }
+.portal__atalho + .portal__atalho { border-top: var(--traco-1) solid var(--cor-borda); }
+.portal__atalho:hover { background: var(--cor-hover); text-decoration: none; }
+.portal__atalho:focus-visible { outline: var(--traco-2) solid var(--cor-foco); outline-offset: calc(var(--traco-2) * -1); }
+.portal__atalho-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-4); }
+.portal__atalho-valor { font-family: var(--fonte-titulo); font-size: var(--texto-20); line-height: var(--linha-20); }
+.portal__atalho > .icone { flex: none; color: var(--cor-texto-suave); }
+/* Horários e "Ver horários": botões de contorno de verdade (antes, sem variante, pareciam texto solto). */
+.portal__grade-horarios .portal__horario { width: 100%; padding: 0; }

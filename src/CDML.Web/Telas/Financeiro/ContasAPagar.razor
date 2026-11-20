@@ -136,7 +136,7 @@
                                 <dt>Valor</dt><dd>@Formato.Dinheiro(c.Valor)</dd>
                             </dl>
                         </div>
-                        <div class="detalhe__pe">
+                        <div class="detalhe__pe"><MaisAcoes />
                             @if (c.Situacao == SituacaoDaConta.AguardandoAprovacao)
                             {
                                 <span class="suave t-12">Acima da alçada: precisa de aprovação antes de ser paga.</span>
@@ -179,29 +179,20 @@
         else
         {
         @if (_rLancar is { Ok: false } r) {<Aviso Tipo="erro"><strong>@r.Mensagem</strong></Aviso>}
-        <CampoTexto Rotulo="Linha digitável do boleto" Id="l-boleto" @bind-Valor="_boleto" Opcional="true" Numerico="true" Exemplo="Cole os 47 números" Dica="Preenche valor e vencimento; confira antes de lançar." data-foco />
-        <div class="linha g-8"><Botao Compacto="true" OnClick="LerBoleto" Desabilitado="string.IsNullOrWhiteSpace(_boleto)" data-acao="ler-boleto">Ler o boleto</Botao></div>
-        @if (_boletoLido is { Valido: false } bl) {<Aviso Tipo="atencao">@bl.Motivo</Aviso>}
-        @if (_boletoLido is { Valido: true } bv) {<Aviso Tipo="sucesso">Boleto lido: @(bv.Banco)@(bv.Valor is { } bvv ? $", {Formato.Dinheiro(bvv)}" : "")@(bv.Vencimento is { } bvd ? $", vence {Formato.Data(bvd)}" : ""). Confira abaixo.</Aviso>}
+        @* D013 (dossiê, 20/11): o que decide a conta vem primeiro, na primeira dobra da folha no celular: quem recebe, quanto e
+           quando vence (ou, já paga, quando e como saiu). Depois a categoria e a descrição; o opcional (centro de custo,
+           documento, boleto) no fim. "Já foi paga?" vem logo antes do que ela troca (vencimento ou pagamento). *@
         <div class="grade grade--2">
             <CampoEscolha Rotulo="Credor" Id="l-credor" Opcoes="_credores" Valor="@_lCredor" ValorChanged="EscolherCredorAsync" Busca="true"
                           Escolha="Escolha quem recebe" Procurar="Nome, CPF ou CNPJ" Vazio="Nenhum credor cadastrado" MostrarApoioNoCampo="true"
                           Erro="@_rLancar?.Erro(nameof(ComandoDeConta.CredorId))" Dica="@_dicaDoCredor"
-                          AoCadastrar="CadastrarCredor" RotuloDoCadastro="Cadastrar" data-credor-escolha />
-            <CampoTexto Rotulo="Descrição" Id="l-desc" @bind-Valor="_lDescricao" Exemplo="Manutenção anual do autoclave" Erro="@_rLancar?.Erro(nameof(ComandoDeConta.Descricao))" />
-        </div>
-        <div class="grade grade--2">
-            <CampoEscolha Rotulo="Categoria" Id="l-cat" Opcoes="_categorias" Valor="@_lCategoria" ValorChanged="v => _lCategoria = v" Busca="true"
-                          Escolha="Escolha a categoria" Procurar="Nome ou grupo" Vazio="O plano de contas não tem categoria de despesa"
-                          Erro="@_rLancar?.Erro(nameof(ComandoDeConta.CategoriaId))" AoCadastrar="CadastrarCategoria" RotuloDoCadastro="Cadastrar categoria" />
-            <CampoEscolha Rotulo="Centro de custo" Id="l-centro" Opcoes="_centros" Valor="@_lCentro" ValorChanged="v => _lCentro = v" Opcional="true"
-                          Escolha="Sem centro de custo" Vazio="Nenhum centro de custo cadastrado" AoCadastrar="CadastrarCentro" RotuloDoCadastro="Cadastrar centro" />
+                          AoCadastrar="CadastrarCredor" RotuloDoCadastro="Cadastrar" data-credor-escolha data-foco />
+            <CampoDinheiro Rotulo="Valor total" Id="l-valor" Valor="_lValor" ValorChanged="v => { _lValor = v; Parcelar(); }" Erro="@_rLancar?.Erro(nameof(ComandoDeConta.ValorTotal))" />
         </div>
         @* "Já foi paga?" (achado nº 6 do UX): o caso mais comum, "paguei agora", num formulário só; lançar e pagar gravam juntos. *@
         <CampoSegmentado Rotulo="Já foi paga?" Id="l-ja-paga" Opcoes="SimOuNao" Valor="@_jaPaga" ValorChanged="v => _jaPaga = v"
                          Dica="@(JaPaga ? "A conta entra paga, num ato só. Desfazer depois pede estorno com motivo." : null)" data-ja-paga-pilula />
-        <div class="grade grade--3">
-            <CampoDinheiro Rotulo="Valor total" Id="l-valor" Valor="_lValor" ValorChanged="v => { _lValor = v; Parcelar(); }" Erro="@_rLancar?.Erro(nameof(ComandoDeConta.ValorTotal))" />
+        <div class="grade grade--2">
             @if (JaPaga)
             {
                 <CampoData Rotulo="Data do pagamento" Id="l-pago-em" @bind-Valor="_jData" Erro="@_rLancar?.Erro(nameof(PagamentoNoLancamento.Data))" />
@@ -209,8 +200,8 @@
             }
             else
             {
-                <CampoSelecao Rotulo="Em quantas vezes" Id="l-vezes" Opcoes="Vezes" Valor="@_lVezes.ToString(Formato.PtBr)" ValorChanged="v => { _lVezes = int.TryParse(v, out var n) ? n : 1; Parcelar(); }" />
                 <CampoData Rotulo="Primeiro vencimento" Id="l-venc" Valor="_lVencimento" ValorChanged="d => { _lVencimento = d; Parcelar(); }" Erro="@_rLancar?.Erro(nameof(ComandoDeConta.Parcelas))" />
+                <CampoSelecao Rotulo="Em quantas vezes" Id="l-vezes" Opcoes="Vezes" Valor="@_lVezes.ToString(Formato.PtBr)" ValorChanged="v => { _lVezes = int.TryParse(v, out var n) ? n : 1; Parcelar(); }" />
             }
         </div>
         @if (JaPaga)
@@ -218,7 +209,21 @@
             <CampoEscolha Rotulo="Saiu de qual conta" Id="l-conta" Opcoes="_contas" Valor="@_jConta" ValorChanged="v => _jConta = v" Escolha="Escolha a conta"
                           Vazio="Nenhuma conta financeira ativa. Cadastre em Configuração, Cadastros." Erro="@_rLancar?.Erro(nameof(PagamentoNoLancamento.ContaFinanceiraId))" data-ja-paga />
         }
-        <CampoTexto Rotulo="Número do documento" Id="l-doc" @bind-Valor="_lDocumento" Opcional="true" Dica="Nota ou boleto, se houver." />
+        <div class="grade grade--2">
+            <CampoEscolha Rotulo="Categoria" Id="l-cat" Opcoes="_categorias" Valor="@_lCategoria" ValorChanged="v => _lCategoria = v" Busca="true"
+                          Escolha="Escolha a categoria" Procurar="Nome ou grupo" Vazio="O plano de contas não tem categoria de despesa"
+                          Erro="@_rLancar?.Erro(nameof(ComandoDeConta.CategoriaId))" AoCadastrar="CadastrarCategoria" RotuloDoCadastro="Cadastrar categoria" />
+            <CampoTexto Rotulo="Descrição" Id="l-desc" @bind-Valor="_lDescricao" Exemplo="Manutenção anual do autoclave" Erro="@_rLancar?.Erro(nameof(ComandoDeConta.Descricao))" />
+        </div>
+        <div class="grade grade--2">
+            <CampoEscolha Rotulo="Centro de custo" Id="l-centro" Opcoes="_centros" Valor="@_lCentro" ValorChanged="v => _lCentro = v" Opcional="true"
+                          Escolha="Sem centro de custo" Vazio="Nenhum centro de custo cadastrado" AoCadastrar="CadastrarCentro" RotuloDoCadastro="Cadastrar centro" />
+            <CampoTexto Rotulo="Número do documento" Id="l-doc" @bind-Valor="_lDocumento" Opcional="true" Dica="Nota ou boleto, se houver." />
+        </div>
+        <CampoTexto Rotulo="Linha digitável do boleto" Id="l-boleto" @bind-Valor="_boleto" Opcional="true" Numerico="true" Exemplo="Cole os 47 números" Dica="Preenche valor e vencimento; confira antes de lançar." />
+        <div class="linha g-8"><Botao Compacto="true" OnClick="LerBoleto" Desabilitado="string.IsNullOrWhiteSpace(_boleto)" data-acao="ler-boleto">Ler o boleto</Botao></div>
+        @if (_boletoLido is { Valido: false } bl) {<Aviso Tipo="atencao">@bl.Motivo</Aviso>}
+        @if (_boletoLido is { Valido: true } bv) {<Aviso Tipo="sucesso">Boleto lido: @(bv.Banco)@(bv.Valor is { } bvv ? $", {Formato.Dinheiro(bvv)}" : "")@(bv.Vencimento is { } bvd ? $", vence {Formato.Data(bvd)}" : ""). Confira abaixo.</Aviso>}
         @if (_parcelas.Count > 1)
         {
             <div class="tabela-caixa"><div class="tabela-rolagem"><table class="tabela tabela--compacta"><caption class="so-leitor">Parcelas</caption>

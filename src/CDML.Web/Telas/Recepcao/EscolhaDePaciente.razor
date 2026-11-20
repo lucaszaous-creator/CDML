@@ -15,7 +15,7 @@
 }
 else
 {
-    <CampoTexto Rotulo="Paciente" Id="ep-busca" Valor="@_busca" ValorChanged="BuscarAsync" Erro="@(string.IsNullOrWhiteSpace(_busca) ? Erro : null)" Exemplo="Nome, CPF, nascimento, telefone ou carteirinha"
+    <CampoTexto Rotulo="Paciente" Id="ep-busca" Valor="@_busca" ValorChanged="BuscarAsync" Erro="@(string.IsNullOrWhiteSpace(_busca) ? Erro : null)" Exemplo="Nome, CPF ou telefone"
                 Dica="@_dica" data-foco data-busca-paciente />
     @if (_achados.Count > 0)
     {

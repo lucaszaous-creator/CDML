@@ -46,7 +46,7 @@
                 <input class="entrada portal__entrada-texto" id="pc-dia" type="date" name="dia" value="@(Dia?.ToString("yyyy-MM-dd"))" min="@_hoje.ToString("yyyy-MM-dd")"
                        max="@_hoje.AddDays(RegrasDoPortal.DiasParaMarcar).ToString("yyyy-MM-dd")" required />
             </div>
-            <button type="submit" class="botao botao--toque">Ver horários</button>
+            <button type="submit" class="botao botao--secundario botao--toque">Ver horários</button>
         </form>
         @if (Profissional is not null && Dia is { } d)
         {
@@ -62,7 +62,7 @@
                     <input type="hidden" name="Pedido.Dia" value="@d.ToString("yyyy-MM-dd")" />
                     <p class="t-12 suave">Toque no horário para marcar.</p>
                     <div class="portal__grade-horarios">
-                        @foreach (var h in _livres) {<button type="submit" class="botao botao--toque portal__horario num" name="Pedido.Inicio" value="@h.ToString("HH:mm")">@h.ToString("HH:mm")</button>}
+                        @foreach (var h in _livres) {<button type="submit" class="botao botao--secundario botao--toque portal__horario num" name="Pedido.Inicio" value="@h.ToString("HH:mm")">@h.ToString("HH:mm")</button>}
                     </div>
                 </form>
             }

@@ -41,7 +41,7 @@ else
                     <p class="t-12 suave" data-termo-revogado>Revogado em @Formato.DataHora(rev) · @t.RevogadoPor</p>
                 }
                 <div class="linha g-8 termo-docs__acoes">
-                    @if (!t.Aceito) {<Botao Tipo="principal" Compacto="true" Icone="check" OnClick="AceitarAsync" Gravando="_gravando" data-acao="aceitar-termo">Registrar aceite</Botao>}
+                    @if (!t.Aceito) {<Botao Compacto="true" Icone="check" OnClick="AceitarAsync" Gravando="_gravando" data-acao="aceitar-termo">Registrar aceite</Botao>}
                     <Botao Compacto="true" Icone="arquivo" Href="@($"recepcao/pacientes/{PacienteId}/termo")" data-acao="imprimir-termo">Imprimir termo</Botao>
                     @* LGPD, art. 18: o titular pede a cópia do que a clínica guarda (cadastro, agenda, financeiro); o prontuário sai pelo profissional. *@
                     <Botao Tipo="texto" Compacto="true" Icone="baixar" OnClick="BaixarDadosAsync" RotuloAoGravar="Gerando…" RotuloAcessivel="Baixar os dados deste paciente (LGPD)" data-acao="baixar-dados-do-paciente">Baixar os dados</Botao>

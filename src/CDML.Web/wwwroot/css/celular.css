@@ -251,7 +251,10 @@ html { -webkit-tap-highlight-color: transparent; text-size-adjust: 100%; -webkit
   /* Números do topo: uma faixa que rola de lado (cada número com a largura mínima de 160), e a lista começa logo. */
   .grade:has(> .indicador) { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 0; }
   .grade:has(> .indicador)::-webkit-scrollbar { display: none; }
-  .grade:has(> .indicador) > .indicador { flex: 0 0 auto; min-width: var(--larg-160); }
+  /* D012: dois números à vista, cada um com metade da faixa e o texto de apoio quebrando linha (antes o segundo saía
+     cortado: "mais antiga: 06 n"). Com mais de dois, a faixa rola e a borda esmaece (D005). */
+  .grade:has(> .indicador) > .indicador { flex: 0 0 50%; min-width: 0; max-width: 50%; }
+  .grade:has(> .indicador) .indicador__apoio, .grade:has(> .indicador) .indicador__rotulo { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
   .grade:has(> .indicador) > .indicador:nth-child(n+2) { border-top: 0; border-left: var(--traco-1) solid var(--cor-borda); }
 
   /* Filtros rápidos (pílulas com contagem): uma linha que rola, como as abas. */
@@ -353,4 +356,74 @@ html { -webkit-tap-highlight-color: transparent; text-size-adjust: 100%; -webkit
   .acao-item { flex-wrap: wrap; row-gap: var(--esp-8); }
   .acao-item__texto { order: -1; flex: 1 1 100%; }
   .acao-item__estado { width: auto; }
+}
+
+/* ── D005 (dossiê, 20/11): a faixa que rola de lado diz que há mais ─────────────────────────────────────────────────────
+   O cdml.js marca a faixa (abas, pílulas de filtro, números do topo) com data-mais-antes/data-mais-depois quando há algo
+   fora da vista daquele lado; a borda desse lado esmaece em 40 px. O rótulo cortado no meio vira "continua", não defeito. */
+:is(.segmentado--abas, .abas, .filtros, .grade, .barra-filtros__pilulas)[data-mais-depois]:not([data-mais-antes]) { -webkit-mask-image: var(--mascara-mais-depois); mask-image: var(--mascara-mais-depois); }
+:is(.segmentado--abas, .abas, .filtros, .grade, .barra-filtros__pilulas)[data-mais-antes]:not([data-mais-depois]) { -webkit-mask-image: var(--mascara-mais-antes); mask-image: var(--mascara-mais-antes); }
+:is(.segmentado--abas, .abas, .filtros, .grade, .barra-filtros__pilulas)[data-mais-antes][data-mais-depois] { -webkit-mask-image: var(--mascara-mais-os-dois); mask-image: var(--mascara-mais-os-dois); }
+/* A aba escolhida aparece inteira ao abrir a tela (a faixa rola até ela). */
+:is(.segmentado--abas, .abas) { scroll-padding-inline: var(--esp-40); }
+
+/* ── D010 (dossiê, 20/11): no toque e abaixo de 1024, todo alvo tem 48 ──────────────────────────────────────────────────
+   Botão compacto e de ícone, aba, pílula de filtro, opção de segmentado, link com cara de botão e a linha inteira de uma
+   caixa de marcar ("É encaixe", "Repetir"). O desenho do computador não muda. */
+@media (pointer: coarse), (max-width: 1023px) {
+  .botao--compacto, .botao--icone, .segmentado .segmento, .segmentado--abas .segmento, .filtro, .chip-filtro, button.link, a.link, .botao--texto,
+  .tabela-rodape .paginacao__pag, .paginacao button, .chip[role="button"], .ajuda-tela__botao { min-height: var(--controle-48); }
+  .botao--icone, .paginacao__pag, .paginacao button { min-width: var(--controle-48); }
+  .marca { min-height: var(--controle-48); }
+  .marca input[type="checkbox"], .marca input[type="radio"] { width: var(--icone-24); height: var(--icone-24); flex: none; }
+}
+
+/* ── D014 (dossiê, 20/11): rodapé de folha com uma ação principal e "Mais ações" ───────────────────────────────────────
+   O rodapé do pop-out (flutua__pe) e do detalhe (detalhe__pe) traz o componente MaisAcoes (caixa de marcar + rótulo).
+   Acima de 767 ele não aparece. No celular, com três ou mais ações além da principal (6 filhos ou mais, contando a caixa e
+   o rótulo), só a principal fica, na linha toda, com "Mais ações" ao lado; tocando, as outras abrem em lista no próprio
+   rodapé, acima da principal (o rodapé cresce até 60% da tela e rola por dentro). Nunca duas ações cheias no pé. */
+.pe-mais__chave { position: absolute; top: 0; left: 0; width: var(--traco-1); height: var(--traco-1); margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; opacity: 0; }
+.pe-mais__botao, .pe-mais__chave { display: none; }
+@media (max-width: 767px) {
+  :is(.flutua__pe, .detalhe__pe):has(> :nth-child(6)) > .pe-mais__chave { display: block; }
+  :is(.flutua__pe, .detalhe__pe):has(> :nth-child(6)) > .pe-mais__botao { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-8); flex: 0 0 auto;
+    min-height: var(--controle-48); padding: 0 var(--esp-16); border: var(--traco-1) solid var(--cor-borda-controle); border-radius: var(--raio-pilula); background: var(--cor-superficie); color: var(--cor-texto); cursor: pointer; }
+  .pe-mais__chave:focus-visible + .pe-mais__botao { outline: var(--traco-2) solid var(--cor-foco); outline-offset: var(--traco-2); }
+  .pe-mais__fechar { display: none; }
+  /* Fechado: só a principal (ou o embrulho dela) e o "Mais ações". */
+  :is(.flutua__pe, .detalhe__pe):has(> :nth-child(6)):has(> .pe-mais__chave:not(:checked)) > :not(.pe-mais__chave, .pe-mais__botao, .botao--principal, :has(.botao--principal)) { display: none; }
+  :is(.flutua__pe, .detalhe__pe):has(> :nth-child(6)) > :is(.botao--principal, :has(.botao--principal)) { flex: 1 1 0; min-width: 0; }
+  /* Aberto: as outras ações em lista, uma por linha, acima; a principal continua embaixo. */
+  :is(.flutua__pe, .detalhe__pe):has(> .pe-mais__chave:checked) { max-height: 60dvh; overflow-y: auto; overscroll-behavior: contain; }
+  :is(.flutua__pe, .detalhe__pe):has(> :nth-child(6)):has(> .pe-mais__chave:checked) > :not(.pe-mais__chave, .pe-mais__botao, .botao--principal, :has(.botao--principal)) { flex: 1 1 100%; order: -1; justify-content: flex-start; }
+  .pe-mais__chave:checked + .pe-mais__botao .pe-mais__abrir { display: none; }
+  .pe-mais__chave:checked + .pe-mais__botao .pe-mais__fechar { display: inline; }
+}
+
+/* ── D016 (dossiê, 20/11): no celular, os filtros ficam atrás de "Filtros (n)" ─────────────────────────────────────────
+   A busca fica à vista; as pílulas e "Mais filtros" saem da linha até a pessoa tocar em "Filtros"; então abrem logo
+   abaixo, na largura toda, quebrando linha. Os chips do que está ligado continuam à vista embaixo (com o ×). */
+.filtros-celular__chave { position: absolute; top: 0; left: 0; width: var(--traco-1); height: var(--traco-1); margin: 0; overflow: hidden; clip-path: inset(50%); opacity: 0; }
+.filtros-celular__chave, .filtros-celular__botao { display: none; }
+@media (max-width: 767px) {
+  .barra-filtros__linha > .filtros-celular__chave { display: block; }
+  .barra-filtros__linha > .filtros-celular__botao { display: inline-flex; align-items: center; gap: var(--esp-8); min-height: var(--controle-48); padding: 0 var(--esp-16);
+    border: var(--traco-1) solid var(--cor-borda-controle); border-radius: var(--raio-pilula); background: var(--cor-superficie); color: var(--cor-texto); font: var(--tipo-botao); cursor: pointer; }
+  .barra-filtros__linha > .filtros-celular__botao .num { min-width: var(--esp-24); padding: 0 var(--esp-8); border-radius: var(--raio-pilula); background: var(--cor-acao-suave); color: var(--cor-acao-texto); text-align: center; }
+  .filtros-celular__chave:focus-visible + .filtros-celular__botao { outline: var(--traco-2) solid var(--cor-foco); outline-offset: var(--traco-2); }
+  .filtros-celular__chave:checked + .filtros-celular__botao { background: var(--cor-acao-suave); border-color: var(--cor-acao-suave); color: var(--cor-acao-texto); }
+  .barra-filtros__linha:has(> .filtros-celular__chave:not(:checked)) > :not(.busca, .filtros-celular__chave, .filtros-celular__botao, .barra-filtros__conta) { display: none; }
+  .barra-filtros__linha:has(> .filtros-celular__chave:checked) > :not(.busca, .filtros-celular__chave, .filtros-celular__botao, .barra-filtros__conta) { flex: 0 1 auto; }
+}
+
+/* D020 (dossiê, 20/11): exemplo de campo que não cabe termina em reticências, nunca cortado no meio da palavra. */
+@media (max-width: 1023px) {
+  .entrada, .busca input { text-overflow: ellipsis; }
+}
+
+/* QA (20/11): no cartão, as ações agrupadas num .linha.ancora (Cobrar, Receber) ficavam grudadas ("CobrarReceber"): o
+   .ancora troca o display do grupo. Dentro da célula de ação, o grupo é sempre uma linha flexível com 16 entre as ações. */
+@media (max-width: 767px) {
+  :is(.tabela-caixa, .ficha-corpo, .flutua__corpo, .cartao, .detalhe__corpo) .tabela :is(td.col-acao, td.acao-na-linha, td.col-acoes) .linha { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--esp-8) var(--esp-16); }
 }

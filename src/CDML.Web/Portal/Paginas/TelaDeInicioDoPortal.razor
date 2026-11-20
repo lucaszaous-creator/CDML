@@ -27,23 +27,22 @@
             }
             <a class="botao botao--principal botao--toque" href="/portal/consultas#marcar">Marcar consulta</a>
         </section>
-        <div class="portal__numeros">
-            <a class="portal__cartao portal__numero" href="/portal/pagar" data-a-pagar>
-                <span class="t-12 suave">A pagar</span>
-                <strong class="num">@i.TotalAPagar.ToString("C", PtBr)</strong>
-                <span class="t-12 suave">@(i.Pendencias == 0 ? "Nada em aberto" : i.Pendencias == 1 ? "1 cobrança" : $"{i.Pendencias} cobranças")</span>
+        @* O resto do portal em três linhas de toque, num cartão só (antes, três cartões de número grande empilhados no celular,
+           repetindo as abas de baixo): o rótulo e o apoio à esquerda, o número à direita e a seta de "abrir". *@
+        <nav class="portal__cartao portal__atalhos" aria-label="Resumo">
+            <a class="portal__atalho" href="/portal/pagar" data-a-pagar>
+                <span class="portal__atalho-texto"><span class="forte">A pagar</span><span class="t-12 suave">@(i.Pendencias == 0 ? "Nada em aberto" : i.Pendencias == 1 ? "1 cobrança" : $"{i.Pendencias} cobranças")</span></span>
+                <strong class="num portal__atalho-valor">@i.TotalAPagar.ToString("C", PtBr)</strong><Icone Nome="direita" />
             </a>
-            <a class="portal__cartao portal__numero" href="/portal/consultas">
-                <span class="t-12 suave">Consultas marcadas</span>
-                <strong class="num">@i.ConsultasFuturas</strong>
-                <span class="t-12 suave">Ver todas</span>
+            <a class="portal__atalho" href="/portal/consultas">
+                <span class="portal__atalho-texto"><span class="forte">Consultas marcadas</span><span class="t-12 suave">Ver e marcar</span></span>
+                <strong class="num portal__atalho-valor">@i.ConsultasFuturas</strong><Icone Nome="direita" />
             </a>
-            <a class="portal__cartao portal__numero" href="/portal/documentos">
-                <span class="t-12 suave">Documentos</span>
-                <strong class="num">@i.Documentos</strong>
-                <span class="t-12 suave">Receitas, atestados e recibos</span>
+            <a class="portal__atalho" href="/portal/documentos">
+                <span class="portal__atalho-texto"><span class="forte">Documentos</span><span class="t-12 suave">Receitas, atestados e recibos</span></span>
+                <strong class="num portal__atalho-valor">@i.Documentos</strong><Icone Nome="direita" />
             </a>
-        </div>
+        </nav>
     }
 }
 

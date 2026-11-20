@@ -1,0 +1,16 @@
+@* "Mais ações" do rodapé no celular (D014, dossiê 20/11; responsivo.md, "Detalhe"). Primeiro filho do rodapé (flutua__pe ou
+   detalhe__pe). Abaixo de 768, rodapé com três ou mais ações além da principal mostra só a principal, na linha toda, e este
+   botão; tocar nele abre as outras ações em lista, no próprio rodapé, acima da principal. É uma caixa de marcar com rótulo:
+   funciona sem script e não mexe no que o Blazor desenha. Acima de 767 não aparece e o rodapé fica como sempre. *@
+<input type="checkbox" class="pe-mais__chave" id="@ChaveId" aria-label="Mais ações" data-mais-acoes />
+<label class="botao pe-mais__botao" for="@ChaveId"><Icone Nome="mais-acoes" /><span class="pe-mais__abrir">Mais ações</span><span class="pe-mais__fechar">Menos ações</span></label>
+
+@code {
+    private static int _seq;
+    private readonly string _id = "pe-mais-" + Interlocked.Increment(ref _seq).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Id da caixa de marcar; único na página.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    private string ChaveId => Id ?? _id;
+}

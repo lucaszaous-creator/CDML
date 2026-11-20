@@ -15,31 +15,58 @@
     <link rel="icon" href="marca/lagomar-icone.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="marca/lagomar-icone-180.png" />
     <link rel="preload" href="fontes/inter-var.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/tokens.css" />
-    <link rel="stylesheet" href="css/componentes.css" />
-    <link rel="stylesheet" href="css/faturamento.css" />
-    <link rel="stylesheet" href="css/guias.css" />
-    <link rel="stylesheet" href="css/recepcao.css" />
-    <link rel="stylesheet" href="css/recepcao-fila.css" />
-    <link rel="stylesheet" href="css/relacionamento.css" />
-    <link rel="stylesheet" href="css/mesa.css" />
-    <link rel="stylesheet" href="css/balcao.css" />
-    <link rel="stylesheet" href="css/agenda.css" />
-    <link rel="stylesheet" href="css/repasses.css" />
-    <link rel="stylesheet" href="css/relatorios.css" />
-    <link rel="stylesheet" href="css/estoque.css" />
-    <link rel="stylesheet" href="css/whatsapp.css" />
-    <link rel="stylesheet" href="css/pendencias.css" />
-    <link rel="stylesheet" href="css/termo-e-documentos.css" />
-    <link rel="stylesheet" href="css/retencao.css" />
-    <link rel="stylesheet" href="css/faltas-e-recibos.css" />
-    <link rel="stylesheet" href="css/consultorio.css" />
-    <link rel="stylesheet" href="css/consultorio-v8.css" />
-    <link rel="stylesheet" href="css/recepcao-v8a.css" />
-    <link rel="stylesheet" href="css/consultorio-documentos.css" />
-    <link rel="stylesheet" href="css/celular.css" />@* celular e tablet (abaixo de 1024): gaveta, pop-out em tela cheia, sem zoom ao digitar *@
-    <link rel="stylesheet" href="css/financeiro-telas.css" />@* o desenho de cada tela do financeiro no celular e no tablet (depois do padrão do celular.css) *@
-    <link rel="stylesheet" href="css/impressao-a4.css" />@* a impressão em A4, por último (vence as regras de impressão de cada tela) *@
+    @* D015/D019 (dossiê, 20/11): o mínimo para a PRIMEIRA pintura, antes de qualquer folha chegar: o fundo e o texto do tema
+       (espelho de --cor-fundo e --cor-texto do tokens.css), a fonte e o tamanho dos logos e ícones. Sem isto, com o CSS
+       atrasado, a página saía preto no preto e o símbolo do logo ocupava a largura toda. *@
+    <style data-critico>
+        html { background: #FFFFFF; color: #1D2022; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+        html[data-tema="escuro"] { background: #121416; color: #E6E8EA; }
+        body { margin: 0; }
+        svg { max-width: 100%; }
+        .logotipo { display: block; height: 40px; line-height: 0; }
+        .logotipo svg { height: 100%; width: auto; }
+        svg.icone { width: 16px; height: 16px; }
+        .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    </style>
+    @if (EhPortal)
+    {
+        @* D015 (dossiê, 20/11): o portal do paciente carrega só o que usa: tokens, componentes, a folha do documento
+           (recepcao.css: .declaracao), o celular, o portal e a impressão. Não as 25 folhas do sistema interno. *@
+        <link rel="stylesheet" href="css/tokens.css" />
+        <link rel="stylesheet" href="css/componentes.css" />
+        <link rel="stylesheet" href="css/recepcao.css" />
+        <link rel="stylesheet" href="css/celular.css" />
+        <link rel="stylesheet" href="css/portal.css" />
+        <link rel="stylesheet" href="css/impressao-a4.css" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="css/tokens.css" />
+        <link rel="stylesheet" href="css/componentes.css" />
+        <link rel="stylesheet" href="css/faturamento.css" />
+        <link rel="stylesheet" href="css/guias.css" />
+        <link rel="stylesheet" href="css/recepcao.css" />
+        <link rel="stylesheet" href="css/recepcao-fila.css" />
+        <link rel="stylesheet" href="css/relacionamento.css" />
+        <link rel="stylesheet" href="css/mesa.css" />
+        <link rel="stylesheet" href="css/balcao.css" />
+        <link rel="stylesheet" href="css/agenda.css" />
+        <link rel="stylesheet" href="css/repasses.css" />
+        <link rel="stylesheet" href="css/relatorios.css" />
+        <link rel="stylesheet" href="css/estoque.css" />
+        <link rel="stylesheet" href="css/whatsapp.css" />
+        <link rel="stylesheet" href="css/pendencias.css" />
+        <link rel="stylesheet" href="css/termo-e-documentos.css" />
+        <link rel="stylesheet" href="css/retencao.css" />
+        <link rel="stylesheet" href="css/faltas-e-recibos.css" />
+        <link rel="stylesheet" href="css/consultorio.css" />
+        <link rel="stylesheet" href="css/consultorio-v8.css" />
+        <link rel="stylesheet" href="css/recepcao-v8a.css" />
+        <link rel="stylesheet" href="css/consultorio-documentos.css" />
+        <link rel="stylesheet" href="css/celular.css" />@* celular e tablet (abaixo de 1024): gaveta, pop-out em tela cheia, sem zoom ao digitar *@
+        <link rel="stylesheet" href="css/financeiro-telas.css" />@* o desenho de cada tela do financeiro no celular e no tablet (depois do padrão do celular.css) *@
+        <link rel="stylesheet" href="css/impressao-a4.css" />@* a impressão em A4, por último (vence as regras de impressão de cada tela) *@
+    }
     <HeadOutlet @rendermode="CDML.Web.Entrada.ModoDasTelasDeEntrada.Para(HttpContext)" />
 </head>
 <body>
@@ -63,7 +90,9 @@
 
     /// <summary>O menu do módulo como a pessoa deixou (nulo: sem escolha, a largura da janela decide no CSS).</summary>
     /// <summary>O manifesto do app: o do portal do paciente abre em /portal; o da equipe, no início do sistema.</summary>
-    private string Manifesto => HttpContext?.Request.Path.StartsWithSegments("/portal", StringComparison.OrdinalIgnoreCase) == true ? "portal.webmanifest" : "manifest.webmanifest";
+    private bool EhPortal => HttpContext?.Request.Path.StartsWithSegments("/portal", StringComparison.OrdinalIgnoreCase) == true;
+
+    private string Manifesto => EhPortal ? "portal.webmanifest" : "manifest.webmanifest";
 
     private string? Menu => PreferenciaDoMenu.Ler(HttpContext?.Request.Cookies[PreferenciaDoMenu.Cookie]);
 }

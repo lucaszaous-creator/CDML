@@ -18,7 +18,7 @@
                 @if (!EhDialogo) {<span class="flutua__fechar"><Botao Tipo="icone" Icone="fechar" RotuloAcessivel="Fechar" Dica="Fechar (Esc)" OnClick="FecharAsync" /></span>}
             </header>
             <div class="flutua__corpo">@ChildContent</div>
-            @if (Rodape is not null) {<footer class="flutua__pe">@Rodape</footer>}
+            @if (Rodape is not null) {<footer class="flutua__pe"><MaisAcoes Id="@($"{Id}-mais")" />@Rodape</footer>}
         </section>
     </div>
 }

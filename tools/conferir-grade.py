@@ -12,7 +12,7 @@ Confere:
      de PONTOS_DE_QUEBRA.
   3. Todo style="" dos .razor: só variável de DADO (porcentagem, número puro ou var()), como
      style="--v: 42%". Estilo escrito na tela é defeito: vai para o componente.
-  4. Nenhum <style> dentro de .razor.
+  4. Nenhum <style> dentro de .razor (exceção: <style data-critico> no App.razor, o CSS da primeira pintura).
 Sai com código 1 se achar defeito.
 """
 import re
@@ -137,7 +137,8 @@ def main():
             continue
         n += 1
         t = razor.read_text(encoding="utf-8")
-        if re.search(r"<style[\s>]", t):
+        # Exceção única: o CSS crítico da primeira pintura no <head> do App.razor (<style data-critico>, D015/D019 do dossiê).
+        if re.search(r"<style[\s>]", t) and not (razor.name == "App.razor" and not re.search(r"<style(?![^>]*data-critico)[\s>]", t)):
             defeitos.append(f"{rel(razor)}: <style> dentro da tela; o estilo mora em componentes.css")
         for m in re.finditer(r'\sstyle="([^"]*)"', t):
             valor = sem_expressoes(m.group(1))

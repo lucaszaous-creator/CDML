@@ -208,7 +208,7 @@
   --sombra-cartao-hover: 0 0 0 1px #D1D5D8, 0 4px 16px rgb(20 24 28 / 0.06);
   --sombra-popout: 0 4px 8px rgb(20 24 28 / 0.06), 0 24px 48px rgb(20 24 28 / 0.14);
   --sombra-acao: 0 4px 16px rgb(1 124 167 / 0.28); /* v6: só o botão principal */
-  --cor-heroi-textura: rgb(1 124 167 / 0.22); --mascara-textura: linear-gradient(to left, #000, transparent); /* v6: pontilhado do cartão em destaque, sumindo para a esquerda */
+  --cor-heroi-textura: rgb(1 124 167 / 0.22); --mascara-textura: linear-gradient(to left, #000, transparent); --mascara-mais-depois: linear-gradient(to right, #000 calc(100% - var(--esp-40)), transparent); --mascara-mais-antes: linear-gradient(to left, #000 calc(100% - var(--esp-40)), transparent); --mascara-mais-os-dois: linear-gradient(to right, transparent, #000 var(--esp-40), #000 calc(100% - var(--esp-40)), transparent); /* D005: a borda da faixa que rola esmaece do lado que tem mais */ /* v6: pontilhado do cartão em destaque, sumindo para a esquerda */
 }
 
 /* v5: funções compostas (só nomes NOVOS: apontam para as cores do tema; os nomes da v2 ficam em cada tema) */

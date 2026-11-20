@@ -172,7 +172,7 @@ public class AcessoPorPerfilTests : ContextoDasTelas
         NaFila(caixa, () => caixa.Find("[data-acao=fechar]").Click());
         Esperar(caixa, () => caixa.FindAll("[data-contagem-cega]").Count == 1);
         caixa.Find(".modal").QuerySelectorAll("[data-valor]").Should().BeEmpty("o fechamento é cego: ela conta sem ver o esperado (só os campos para digitar)");
-        caixa.Find(".modal").QuerySelectorAll("input").Should().HaveCount(4, "dinheiro, PIX, débito e crédito");
+        caixa.Find(".modal").QuerySelectorAll("input:not([data-mais-acoes])").Should().HaveCount(4, "dinheiro, PIX, débito e crédito");
 
         // Receber: o valor DESTA cobrança, preenchido da tabela; sem campo de desconto nem de valor (permissões do gerente).
         var marta = (await Services.GetRequiredService<IAgendaNaTela>().FilaAsync(Services.GetRequiredService<IRelogio>().Hoje))
