@@ -40,6 +40,8 @@
 
     private async Task EnviarAsync()
     {
+        // A mesma tarefa da conferência do layout: termina antes de a entrada usar o DbContext do pedido (nunca dois ao mesmo tempo).
+        await PaginaDoPortal.SessaoDoPedidoAsync(Http);
         var r = await Portal.EntrarAsync(Dados.Usuario, Dados.Senha, Http.RequestAborted);
         if (r.Sessao is not { } s)
         {

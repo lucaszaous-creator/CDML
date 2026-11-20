@@ -11,6 +11,10 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // A conferência da sessão que o layout começou lê o banco (OnValidatePrincipal): espera ela terminar antes de sair e
+        // redirecionar. Sem isso, o pedido acabava com a leitura ainda abrindo a conexão e o DbContext do pedido caía ao ser
+        // descartado ("Can't close, connection is in state Connecting"; PortalPeloNavegadorTests na CI, 20/11).
+        await PaginaDoPortal.SessaoDoPedidoAsync(Http);
         await SessaoNoPortal.SairAsync(Http);
         Http.Items.Remove(PaginaDoPortal.ChaveDaSessao);
         Navegacao.NavigateTo("/portal/entrar?saiu=1");
