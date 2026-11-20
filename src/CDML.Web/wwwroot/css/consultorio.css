@@ -156,3 +156,32 @@
 @media (max-width: 767px) {
   .atendimento-grade > .atendimento-principal { order: -1; }
 }
+
+/* ── Atendimento no celular, depois do QA do Design (20/11) ─────────────────────────────────────────────────────────────
+   1) "Finalizar atendimento" sai do alto e fica preso embaixo, na largura toda, logo acima da barra do app: é a ação do
+      médico, ao alcance do polegar, com a página de 6.000 px rolando por trás (a página ganha folga para nada ficar sob ele).
+   2) Um índice logo abaixo da faixa do paciente leva a cada parte (Evolução, Receita, Atestado, Exame, Arquivos) e ao
+      histórico, que fica no fim. O índice rola de lado se não couber.
+   3) Todo campo em uma coluna: os sinais (antes em 2 e 3) e os pares lado a lado. Tablet e computador não mudam. */
+.atendimento-indice { display: none; }
+@media (max-width: 767px) {
+  .atendimento-indice { display: flex; gap: var(--esp-8); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    padding: var(--esp-8) 0; margin-bottom: var(--esp-8); }
+  .atendimento-indice::-webkit-scrollbar { display: none; }
+  .atendimento-indice > a { flex: none; display: inline-flex; align-items: center; min-height: var(--controle-48); padding: 0 var(--esp-16);
+    border: var(--traco-1) solid var(--cor-borda); border-radius: var(--raio-pilula); background: var(--cor-superficie); color: var(--cor-texto); text-decoration: none; }
+  .atendimento-indice > a:focus-visible { outline: var(--traco-2) solid var(--cor-foco); outline-offset: var(--traco-2); }
+  .atendimento-grade h2[id] { scroll-margin-top: var(--alt-160); }
+
+  .atendimento-faixa [data-acao=finalizar], .atendimento-faixa [data-acao=voltar] {
+    position: fixed; left: calc(var(--esp-16) + var(--seguro-esquerda)); right: calc(var(--esp-16) + var(--seguro-direita));
+    bottom: calc(var(--altura-barra-de-baixo) + var(--esp-8)); z-index: var(--z-menu); min-height: var(--controle-48); justify-content: center;
+  }
+  .app__conteudo:has(.atendimento-faixa [data-acao=finalizar]), .app__conteudo:has(.atendimento-faixa [data-acao=voltar]) {
+    padding-bottom: calc(var(--altura-barra-de-baixo) + var(--controle-48) + var(--esp-32));
+  }
+
+  .atendimento-grade .atendimento-sinais, .atendimento-grade .atendimento-principal .grade { grid-template-columns: minmax(0, 1fr); }
+  .atendimento-principal .linha:has(> .campo) { flex-wrap: wrap; }
+  .atendimento-principal .linha > .campo { flex: 1 1 100%; }
+}

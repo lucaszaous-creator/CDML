@@ -43,12 +43,15 @@
         <TabelaExtrato TItem="LinhaDaTriagem" Itens="fila.Linhas" Chave="l => l.AgendamentoId" Legenda="Fila da triagem: primeiro quem não foi triado, depois pelo risco"
                        AtributosDaLinha="AtributosDa" RotuloDoDetalhe="Triagem" TituloDoDetalhe="l => l.Paciente" DetalheGrande="true"
                        Selecionado="Escolhida(fila.Linhas)" SelecionadoChanged="SelecionarAsync">
-            <Cabecalho><th scope="col" class="col-folga">Paciente</th><th scope="col">Profissional e horário</th><th scope="col">Espera desde a chegada</th><th scope="col">Risco</th></Cabecalho>
+            <Cabecalho><th scope="col" class="col-folga">Paciente</th><th scope="col">Profissional e horário</th><th scope="col">Espera desde a chegada</th><th scope="col">Risco</th><th scope="col" class="col-acao"><span class="so-leitor">Ação</span></th></Cabecalho>
             <Linha Context="l">
                 <td class="col-folga"><Celula Sub="@Sub(l)"><span class="forte" data-paciente>@l.Paciente</span></Celula></td>
                 <td><Celula Sub="@(l.Horario.ToString("HH\\:mm"))">@l.Profissional</Celula></td>
                 <td class="num">@Formato.Quantos(l.EsperaEmMinutos, "min", "min")</td>
                 <td>@if (l.Classificacao is { } c) {<Selo Texto="@RotulosDaTriagem.Rotulo(c)" Tipo="@RotulosDaTriagem.Tom(c)" />} else {<Selo Texto="Sem triagem" Tipo="neutro" />}</td>
+                @* A ação à vista (dossiê, 20/11): no celular o cartão não dizia que a linha abre a triagem; agora "Triar" fica na última
+                   linha do cartão, à direita, em alvo de toque. No computador é a mesma ação da linha, escrita. *@
+                <td class="col-acao" @onclick:stopPropagation="true"><Botao Tipo="texto" Compacto="true" OnClick="() => SelecionarAsync(l)" RotuloAcessivel="@($"{(l.Classificacao is null ? "Triar" : "Ver a triagem de")} {l.Paciente}")" data-acao="triar">@(l.Classificacao is null ? "Triar" : "Ver triagem")</Botao></td>
             </Linha>
             <MiniaturaDoDetalhe Context="l">@TitulosDoPopout.Iniciais(l.Paciente)</MiniaturaDoDetalhe>
             <ApoioDoDetalhe Context="l"><span class="suave t-12">@Sub(l) · @(l.Alergias is { Count: > 0 } al ? $"Alergias: {string.Join(", ", al)}" : "Sem alergia registrada") · chegou às @Formato.Hora(l.ChegouEm) · @l.Profissional</span></ApoioDoDetalhe>

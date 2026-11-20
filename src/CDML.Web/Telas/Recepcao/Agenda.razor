@@ -5,6 +5,7 @@
 @using CDML.Aplicacao.Recepcao
 @using CDML.Dominio.Recepcao
 @inject IAgendaNaTela Servico
+@inject IJSRuntime JS
 @inject IMarcacaoNaTela Marcacao
 @inject IEspecialidadesNaTela Especialidades
 @inject IPacientesNaTela Pacientes
@@ -1564,8 +1565,20 @@
     private CampoEscolha? _campoHora;
     private bool _abrirHorario;
 
-    protected override void OnAfterRender(bool firstRender)
+    /// <summary>O dia em que a grade já rolou até o "agora" (D029): uma vez por dia aberto, para não puxar a tela de quem rola.</summary>
+    private DateOnly? _rolouAte;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_gradeDoDia.Dado is not null && _rolouAte != _dia && _form is null)
+        {
+            _rolouAte = _dia;
+            try { await JS.InvokeVoidAsync("cdml.irParaAgoraNaAgenda"); }
+            catch (JSException) { }
+            catch (JSDisconnectedException) { }
+            catch (InvalidOperationException) { }   // na pré-renderização não há JS: a próxima renderização rola
+        }
+
         if (!_abrirHorario) return;
         _abrirHorario = false;
         _campoHora?.Abrir();

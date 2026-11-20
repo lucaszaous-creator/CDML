@@ -75,6 +75,17 @@ else
         }
     </header>
 
+    @* No celular (dossiê/QA, 20/11): a página do atendimento tem uns 6.000 px. O índice leva direto a cada parte, e o
+       histórico do paciente (alergias, sinais, último atendimento) fica no fim, a um toque. Acima de 767 não aparece. *@
+    <nav class="atendimento-indice" aria-label="Partes do atendimento">
+        <a href="@Ancora("at-evolucao")">Evolução</a>
+        <a href="@Ancora("at-receita")">Receita</a>
+        <a href="@Ancora("at-documentos")">Atestado</a>
+        <a href="@Ancora("at-exames")">Exame</a>
+        <a href="@Ancora("at-anexos")">Arquivos</a>
+        <a href="@Ancora("at-alertas")">Histórico</a>
+    </nav>
+
     <div class="atendimento-grade">
         <aside class="atendimento-lado pilha g-16" aria-label="O paciente">
             @* A triagem da enfermagem, quando houve: o risco, os sinais aferidos e quem assinou. Sem triagem, o cartão não aparece. *@
@@ -698,4 +709,7 @@ else
         _pausa?.Cancel();
         _pausa?.Dispose();
     }
+
+    /// <summary>O endereço desta página com a âncora (com &lt;base href="/"&gt;, "#id" sozinho levaria ao início do sistema).</summary>
+    private string Ancora(string id) => $"{Nav.Uri.Split('#')[0]}#{id}";
 }

@@ -400,6 +400,8 @@
     private readonly CancellationTokenSource _fim = new();
     private DateOnly _dia;
     private string _aba = "a-chegar";
+    /// <summary>A pessoa escolheu a aba (ou veio um paciente pelo endereço): a tela não troca mais sozinha.</summary>
+    private bool _abaDaPessoa, _abaDecidida;
     private bool _verConvenio;
     private Guid? _escolhido;
     private DadosDaChegada? _chegada;
@@ -426,7 +428,7 @@
     protected override async Task OnInitializedAsync()
     {
         _dia = Relogio.Hoje;
-        if (Ag is { } id) { _escolhido = id; _aba = "todos"; }
+        if (Ag is { } id) { _escolhido = id; _aba = "todos"; _abaDaPessoa = true; }
         // O filtro vem do endereço (as opções ainda não chegaram: o valor fica, a consulta confere).
         _filtros = EstadoDosFiltros.DoEndereco(Nav.Uri, DefinicoesDaFila());
         await Task.WhenAll(LerApoioAsync(), CarregarAsync());
@@ -494,6 +496,25 @@
         await Task.WhenAll(_leitura.CarregarAsync(ct => Servico.FilaAsync(_dia, filtro, ct), null, () => Relogio.Agora, ex => Log.LogError(ex, "Recepção do dia: fila não lida")),
             CarregarMesaAsync());
         if (_escolhido is { } id && _chegada?.AgendamentoId != id && _leitura.Dado?.Itens.FirstOrDefault(a => a.AgendamentoId == id) is { } a) await PrepararAsync(a);
+        // Só na primeira leitura do dia: a recarga de 30 em 30 s não troca a aba debaixo da mão de quem está olhando.
+        if (!_abaDaPessoa && !_abaDecidida && _leitura.Dado is { } f) { _aba = AbaInicial(AbasDaFila(f)); _abaDecidida = true; }
+    }
+
+    /// <summary>
+    /// D039 (dossiê, 20/11): a tela nunca abre numa etapa vazia quando há gente no dia. Enquanto a pessoa não escolhe a aba, abre
+    /// na primeira etapa com pacientes (A chegar, Na clínica, A receber, Atendidos, Faltas); sem ninguém em nenhuma, em "Todos".
+    /// Às 22h, com todos atendidos, abre em "Atendidos", não em "A chegar 0" com meia tela branca.
+    /// </summary>
+    public static string AbaInicial(IEnumerable<Aba> abas)
+    {
+        string[] etapas = ["a-chegar", "na-clinica", "a-receber", "atendidos", "faltas"];
+        var lista = abas.ToList();
+        foreach (var e in etapas)
+        {
+            if (lista.FirstOrDefault(x => x.Id == e) is { Contagem: > 0 }) return e;
+        }
+
+        return lista.Any(x => x.Id == "todos" && x.Contagem > 0) ? "todos" : "a-chegar";
     }
 
     /// <summary>A ordem sugerida (regra da prioridade legal, no domínio) de quem chegou e espera, com a hora de agora.</summary>
@@ -561,6 +582,7 @@
 
     private void TrocarAba(string aba)
     {
+        _abaDaPessoa = true;
         _aba = aba;
         _numeroAberto = null;
     }
@@ -1018,6 +1040,7 @@
         _dia = dia;
         (_escolhido, _chegada, _r) = (null, null, null);
         if (_aba == "na-clinica" && dia != Relogio.Hoje) _aba = "todos";
+        _abaDecidida = false;
         _numeroAberto = null;
         await CarregarAsync();
     }

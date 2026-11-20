@@ -189,6 +189,22 @@
 
   window.cdml = {
     posicionarPopout: posicionarPopout,
+    /* D029 (dossiê, 20/11): a Agenda abre no que importa agora. No dia de hoje, a linha do "agora" fica no terço de cima da
+       janela; noutro dia (ou fora do horário da grade), o primeiro paciente do dia. Sem nada disso, fica onde está. */
+    irParaAgoraNaAgenda: function () {
+      var grade = document.querySelector('.grade-agenda');
+      if (!grade) return;
+      var alvo = grade.querySelector('[data-agora]');
+      if (!alvo) {
+        var blocos = Array.prototype.slice.call(grade.querySelectorAll('.grade-agenda__bloco'));
+        blocos.sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; });
+        alvo = blocos[0];
+      }
+      if (!alvo) return;
+      var topo = alvo.getBoundingClientRect().top + window.scrollY - Math.round(window.innerHeight / 3);
+      var reduzido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: Math.max(0, topo), behavior: reduzido ? 'auto' : 'smooth' });
+    },
     /* A opção ativa do pop-out de escolha fica à vista quando as setas passam do que a lista mostra. */
     mostrarOpcaoAtiva: function (id) {
       var el = id && document.getElementById(id);
