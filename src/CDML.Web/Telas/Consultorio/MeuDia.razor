@@ -235,7 +235,7 @@
 
     /// <summary>Por que "Atender" não age agora: outro paciente em atendimento (B22). Nulo quando pode.</summary>
     private string? BloqueioDeAtender(LinhaDaFilaDoConsultorio l) =>
-        !l.DoUsuario ? $"Só {(l.Profissional ?? "o profissional do paciente")} atende este paciente; você vê."
+        !l.DoUsuario ? $"Só {(l.Profissional ?? "o profissional do atendimento")} chama e atende este paciente; você vê."
         : l.Situacao == SituacaoDoAtendimentoClinico.EmAtendimento ? null
         : _fila?.Linhas.FirstOrDefault(x => x.DoUsuario && x.Situacao == SituacaoDoAtendimentoClinico.EmAtendimento && x.AgendamentoId != l.AgendamentoId) is { } emAtendimento
             ? $"Finalize o atendimento de {emAtendimento.Paciente} antes."

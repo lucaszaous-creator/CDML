@@ -278,18 +278,8 @@ public static class PlanejadorDaRegua
             "Sem canal autorizado (e-mail ou WhatsApp) ou sem contato no cadastro. Atualize o cadastro e a autorização do paciente, ou entre em contato pela recepção.");
     }
 
-    public static bool EmailValido(string? email)
-    {
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            return false;
-        }
-
-        var e = email.Trim();
-        var arroba = e.IndexOf('@', StringComparison.Ordinal);
-        return arroba > 0 && arroba == e.LastIndexOf('@') && e.IndexOf('.', arroba) > arroba + 1
-            && !e.EndsWith('.') && !e.Any(char.IsWhiteSpace);
-    }
+    /// <summary>A mesma regra do cadastro (Contraparte.EmailValido, D036).</summary>
+    public static bool EmailValido(string? email) => CDML.Dominio.Cadastros.Contraparte.EmailValido(email);
 
     /// <summary>Celular brasileiro com DDD (10 ou 11 dígitos), com ou sem o 55 na frente.</summary>
     public static string? TelefoneParaWhatsApp(string? telefone)

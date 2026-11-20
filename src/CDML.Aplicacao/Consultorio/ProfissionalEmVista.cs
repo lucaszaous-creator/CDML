@@ -42,6 +42,10 @@ public static class ProfissionalEmVista
     public static async Task<(Guid Id, string Nome)?> DoUsuarioAsync(IDadosDoFinanceiro dados, IUsuarioAtual usuario, CancellationToken ct)
     {
         if (usuario.Id is not { } eu) return null;
+
+        // D042: o Master e o Gerente nunca são "o profissional" (GestaoNaoAssina), nem com ligação antiga gravada: as linhas não
+        // são deles, e a tela mostra Chamar e Atender desabilitados com o motivo, em vez de ativos e mudos.
+        if (await dados.ExisteAsync(CDML.Aplicacao.Acesso.GestaoNaoAssina.UsuariosDaGestao(dados).Where(g => g == eu), ct).ConfigureAwait(false)) return null;
         var achado = await dados.PrimeiroAsync(
             from a in dados.Ler<AgendaDoProfissional>().Where(a => a.UsuarioId == eu)
             join p in dados.Ler<ProfissionalDaClinica>() on a.Id equals p.Id

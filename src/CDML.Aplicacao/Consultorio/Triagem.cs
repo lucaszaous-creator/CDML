@@ -101,6 +101,10 @@ public sealed class ServicoDaTriagem(IDadosDoFinanceiro dados, IUsuarioAtual usu
         ExecutarAsync(PermissoesDaTriagem.Triar, async () =>
         {
             ArgumentNullException.ThrowIfNull(triagem);
+
+            // D051: as faixas fisiológicas primeiro (cada campo com a sua frase, de uma vez), antes do vínculo do usuário: quem
+            // digitou PA 999 ou 60 °C vê o campo marcado, e não só a frase de quem não assina.
+            RegrasDaTriagem.ConferirSinaisDaTriagem(triagem);
             var eu = await ExigirProfissionalAsync(ct).ConfigureAwait(false);
             var prof = await ObterAsync(Dados.Ler<ProfissionalDaClinica>().Where(p => p.Id == eu.Id), "Cadastro de profissional não encontrado.", null, ct).ConfigureAwait(false);
             var registro = RegrasDaTriagem.Registro(prof.Conselho, prof.NumeroNoConselho, prof.UfDoConselho);

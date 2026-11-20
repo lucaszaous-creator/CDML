@@ -103,15 +103,16 @@ public sealed class ConsultasDoConsultorio(IDadosDoFinanceiro dados, IUsuarioAtu
         var atestados = await Dados.ListarAsync(Dados.Ler<Atestado>().Where(x => x.AtendimentoId == at.Id).OrderBy(x => x.EmitidoEm), ct).ConfigureAwait(false);
         var exames = await Dados.ListarAsync(Dados.Ler<PedidoDeExame>().Where(x => x.AtendimentoId == at.Id).OrderBy(x => x.PedidoEm), ct).ConfigureAwait(false);
         var anexos = await Dados.ListarAsync(Dados.Ler<AnexoDoPaciente>().Where(x => x.AtendimentoId == at.Id).OrderBy(x => x.EnviadoEm), ct).ConfigureAwait(false);
+        var autor = await AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false);
 
         return new AtendimentoNaTela(
             at.Id, at.AgendamentoId, at.PacienteId, paciente, idade, prof?.Nome ?? "Profissional", a?.Data ?? DateOnly.FromDateTime(at.CriadoEm.DateTime),
             a is null ? "Consulta" : Agendamento.Rotulo(a.Tipo), a?.ConvenioId is null, a?.ConvenioId is { } cv ? convenios.GetValueOrDefault(cv) : null,
             at.Situacao, at.ChamadoEm, at.IniciadoEm, at.FinalizadoEm, at.Queixa, at.Anamnese, ParaTela(at), at.Evolucao, at.Cid, at.EvolucaoAlteradaEm,
-            adendos.Select(x => new AdendoNaTela(x.Id, x.Texto, x.AutorNome, x.Em)).ToList(),
-            prescricoes.Select(x => new PrescricaoNaTela(x.Id, x.Itens, x.Orientacoes, x.ProfissionalNome, x.EmitidaEm, RegistroNoConselho(prof))).ToList(),
-            atestados.Select(x => AtestadoNaTela(x, paciente, prof, config)).ToList(),
-            exames.Select(x => new PedidoDeExameNaTela(x.Id, x.Exame, x.Indicacao, x.EmParceria, x.PedidoEmParceriaId, x.ProfissionalNome, x.PedidoEm, RegistroNoConselho(prof))).ToList(),
+            adendos.Select(x => new AdendoNaTela(x.Id, x.Texto, autor(x.AutorNome)!, x.Em)).ToList(),
+            prescricoes.Select(x => new PrescricaoNaTela(x.Id, x.Itens, x.Orientacoes, autor(x.ProfissionalNome)!, x.EmitidaEm, RegistroNoConselho(prof))).ToList(),
+            atestados.Select(x => AtestadoNaTela(x, paciente, prof, config, autor)).ToList(),
+            exames.Select(x => new PedidoDeExameNaTela(x.Id, x.Exame, x.Indicacao, x.EmParceria, x.PedidoEmParceriaId, autor(x.ProfissionalNome)!, x.PedidoEm, RegistroNoConselho(prof))).ToList(),
             anexos.Select(ParaTela).ToList(),
             !at.Finalizado && eu is { } meu && at.ProfissionalId == meu.Id && Usuario.Pode(PermissoesDoConsultorio.Atender),
             a is null ? [] : RegrasDaFila.ParaQuemPrescreve(a.Prioridade));
@@ -224,8 +225,9 @@ public sealed class ConsultasDoConsultorio(IDadosDoFinanceiro dados, IUsuarioAtu
     }
 
     /// <summary>O atestado como a tela e o papel mostram. Uma montagem só (a emissão e a leitura usam a mesma).</summary>
-    internal static AtestadoNaTela AtestadoNaTela(Atestado e, string paciente, ProfissionalDaClinica? prof, ConfiguracaoDoFinanceiro config) =>
-        new(e.Id, e.Codigo, paciente, e.Data, e.Dias, e.Cid, e.Observacao, e.ProfissionalNome, RegistroNoConselho(prof),
+    internal static AtestadoNaTela AtestadoNaTela(Atestado e, string paciente, ProfissionalDaClinica? prof, ConfiguracaoDoFinanceiro config,
+        Func<string?, string?>? autor = null) =>
+        new(e.Id, e.Codigo, paciente, e.Data, e.Dias, e.Cid, e.Observacao, autor?.Invoke(e.ProfissionalNome) ?? e.ProfissionalNome, RegistroNoConselho(prof),
             config.NomeDaClinica ?? config.RazaoSocial ?? "Clínica", e.EmitidoEm);
 
     /// <summary>O registro no conselho como vai no papel ("CRM 123/RJ"). Um lugar só para atestado, receita e pedido de exame (B34).</summary>
@@ -234,22 +236,23 @@ public sealed class ConsultasDoConsultorio(IDadosDoFinanceiro dados, IUsuarioAtu
 
     private async Task AcrescentarProntuarioAsync(Guid pacienteId, List<ItemDoHistorico> itens, CancellationToken ct)
     {
+        var autor = await AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false);
         var adendos = await Dados.ListarAsync(
             from d in Dados.Ler<AdendoDaEvolucao>()
             join at in Dados.Ler<AtendimentoClinico>().Where(a => a.PacienteId == pacienteId) on d.AtendimentoId equals at.Id
             select d, ct).ConfigureAwait(false);
-        itens.AddRange(adendos.Select(d => new ItemDoHistorico(TipoNoHistorico.Adendo, d.Id, d.AtendimentoId, d.Em, "Adendo à evolução", Trecho(d.Texto), d.AutorNome)));
+        itens.AddRange(adendos.Select(d => new ItemDoHistorico(TipoNoHistorico.Adendo, d.Id, d.AtendimentoId, d.Em, "Adendo à evolução", Trecho(d.Texto), autor(d.AutorNome)!)));
 
         var prescricoes = await Dados.ListarAsync(Dados.Ler<Prescricao>().Where(p => p.PacienteId == pacienteId), ct).ConfigureAwait(false);
         itens.AddRange(prescricoes.Select(p => new ItemDoHistorico(TipoNoHistorico.Prescricao, p.Id, p.AtendimentoId, p.EmitidaEm,
-            $"Prescrição ({p.Itens.Count} {(p.Itens.Count == 1 ? "item" : "itens")})", Trecho(string.Join(" · ", p.Itens)), p.ProfissionalNome)));
+            $"Prescrição ({p.Itens.Count} {(p.Itens.Count == 1 ? "item" : "itens")})", Trecho(string.Join(" · ", p.Itens)), autor(p.ProfissionalNome)!)));
 
         var atestados = await Dados.ListarAsync(Dados.Ler<Atestado>().Where(a => a.PacienteId == pacienteId), ct).ConfigureAwait(false);
         itens.AddRange(atestados.Select(a => new ItemDoHistorico(TipoNoHistorico.Atestado, a.Id, a.AtendimentoId, a.EmitidoEm,
-            a.Dias == 0 ? "Atestado (período do atendimento)" : $"Atestado de {a.Dias} {(a.Dias == 1 ? "dia" : "dias")}", a.Cid, a.ProfissionalNome)));
+            a.Dias == 0 ? "Atestado (período do atendimento)" : $"Atestado de {a.Dias} {(a.Dias == 1 ? "dia" : "dias")}", a.Cid, autor(a.ProfissionalNome)!)));
 
         var exames = await Dados.ListarAsync(Dados.Ler<PedidoDeExame>().Where(p => p.PacienteId == pacienteId), ct).ConfigureAwait(false);
-        itens.AddRange(exames.Select(p => new ItemDoHistorico(TipoNoHistorico.PedidoDeExame, p.Id, p.AtendimentoId, p.PedidoEm, $"Exame: {p.Exame}", Trecho(p.Indicacao), p.ProfissionalNome)));
+        itens.AddRange(exames.Select(p => new ItemDoHistorico(TipoNoHistorico.PedidoDeExame, p.Id, p.AtendimentoId, p.PedidoEm, $"Exame: {p.Exame}", Trecho(p.Indicacao), autor(p.ProfissionalNome)!)));
 
         var anexos = await Dados.ListarAsync(Dados.Ler<AnexoDoPaciente>().Where(a => a.PacienteId == pacienteId), ct).ConfigureAwait(false);
         itens.AddRange(anexos.Select(a => new ItemDoHistorico(TipoNoHistorico.Anexo, a.Id, a.AtendimentoId,

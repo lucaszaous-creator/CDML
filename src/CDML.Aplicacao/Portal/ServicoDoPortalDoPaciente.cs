@@ -141,14 +141,15 @@ public sealed class ServicoDoPortalDoPaciente(IDadosDoFinanceiro dados, IUsuario
     public async Task<IReadOnlyList<DocumentoNoPortal>> DocumentosAsync(Guid pacienteId, CancellationToken ct = default)
     {
         var lista = new List<DocumentoNoPortal>();
+        var autor = await CDML.Aplicacao.Consultorio.AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false);
         foreach (var r in await Dados.ListarAsync(Dados.Ler<Prescricao>().Where(x => x.PacienteId == pacienteId), ct).ConfigureAwait(false))
-            lista.Add(new DocumentoNoPortal("receita", r.Id, "Receita", DataNaClinica(r.EmitidaEm), r.ProfissionalNome));
+            lista.Add(new DocumentoNoPortal("receita", r.Id, "Receita", DataNaClinica(r.EmitidaEm), autor(r.ProfissionalNome)!));
         foreach (var a in await Dados.ListarAsync(Dados.Ler<Atestado>().Where(x => x.PacienteId == pacienteId), ct).ConfigureAwait(false))
-            lista.Add(new DocumentoNoPortal("atestado", a.Id, a.Dias == 1 ? "Atestado de 1 dia" : $"Atestado de {a.Dias} dias", a.Data, a.ProfissionalNome));
+            lista.Add(new DocumentoNoPortal("atestado", a.Id, a.Dias == 1 ? "Atestado de 1 dia" : $"Atestado de {a.Dias} dias", a.Data, autor(a.ProfissionalNome)!));
         foreach (var e in await Dados.ListarAsync(Dados.Ler<PedidoDeExame>().Where(x => x.PacienteId == pacienteId), ct).ConfigureAwait(false))
-            lista.Add(new DocumentoNoPortal("exame", e.Id, $"Pedido de exame: {e.Exame}", DataNaClinica(e.PedidoEm), e.ProfissionalNome));
+            lista.Add(new DocumentoNoPortal("exame", e.Id, $"Pedido de exame: {e.Exame}", DataNaClinica(e.PedidoEm), autor(e.ProfissionalNome)!));
         foreach (var d in await Dados.ListarAsync(Dados.Ler<DocumentoClinico>().Where(x => x.PacienteId == pacienteId), ct).ConfigureAwait(false))
-            lista.Add(new DocumentoNoPortal("documento", d.Id, d.Titulo, d.Data, d.ProfissionalNome));
+            lista.Add(new DocumentoNoPortal("documento", d.Id, d.Titulo, d.Data, autor(d.ProfissionalNome)!));
         foreach (var r in await Dados.ListarAsync(Dados.Ler<RecebimentoNoBalcao>().Where(x => x.PacienteId == pacienteId && x.EstornadoEm == null), ct).ConfigureAwait(false))
             lista.Add(new DocumentoNoPortal("recibo", r.Id, $"Recibo nº {r.Numero}", r.Data, "Recepção"));
         return lista.OrderByDescending(d => d.Data).ThenBy(d => d.Titulo, StringComparer.Create(PtBrLocal, true)).ToList();
@@ -158,11 +159,12 @@ public sealed class ServicoDoPortalDoPaciente(IDadosDoFinanceiro dados, IUsuario
     {
         var paciente = await NomeAsync(pacienteId, ct).ConfigureAwait(false);
         if (paciente is null) return null;
+        var autor = await CDML.Aplicacao.Consultorio.AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false);
         switch (tipo)
         {
             case "receita":
                 var r = await Dados.PrimeiroAsync(Dados.Ler<Prescricao>().Where(x => x.Id == id && x.PacienteId == pacienteId), ct).ConfigureAwait(false);
-                return r is null ? null : new DocumentoParaImprimir(tipo, r.Id, "Receita", DataNaClinica(r.EmitidaEm), r.ProfissionalNome, paciente, null, r.Itens,
+                return r is null ? null : new DocumentoParaImprimir(tipo, r.Id, "Receita", DataNaClinica(r.EmitidaEm), autor(r.ProfissionalNome)!, paciente, null, r.Itens,
                     r.Orientacoes is { } o ? [new LinhaDoDocumento("Orientações", o)] : []);
             case "atestado":
                 var a = await Dados.PrimeiroAsync(Dados.Ler<Atestado>().Where(x => x.Id == id && x.PacienteId == pacienteId), ct).ConfigureAwait(false);
@@ -173,10 +175,10 @@ public sealed class ServicoDoPortalDoPaciente(IDadosDoFinanceiro dados, IUsuario
                 };
                 if (a.Cid is { } cid) linhas.Add(new LinhaDoDocumento("CID (autorizado pelo paciente)", cid));
                 if (a.Observacao is { } obs) linhas.Add(new LinhaDoDocumento("Observação", obs));
-                return new DocumentoParaImprimir(tipo, a.Id, "Atestado", a.Data, a.ProfissionalNome, paciente, a.Codigo, [], linhas);
+                return new DocumentoParaImprimir(tipo, a.Id, "Atestado", a.Data, autor(a.ProfissionalNome)!, paciente, a.Codigo, [], linhas);
             case "exame":
                 var e = await Dados.PrimeiroAsync(Dados.Ler<PedidoDeExame>().Where(x => x.Id == id && x.PacienteId == pacienteId), ct).ConfigureAwait(false);
-                return e is null ? null : new DocumentoParaImprimir(tipo, e.Id, "Pedido de exame", DataNaClinica(e.PedidoEm), e.ProfissionalNome, paciente, null, [e.Exame],
+                return e is null ? null : new DocumentoParaImprimir(tipo, e.Id, "Pedido de exame", DataNaClinica(e.PedidoEm), autor(e.ProfissionalNome)!, paciente, null, [e.Exame],
                     e.Indicacao is { } ind ? [new LinhaDoDocumento("Indicação", ind)] : []);
             case "documento":
                 var d = await Dados.PrimeiroAsync(Dados.Ler<DocumentoClinico>().Where(x => x.Id == id && x.PacienteId == pacienteId), ct).ConfigureAwait(false);
@@ -185,7 +187,7 @@ public sealed class ServicoDoPortalDoPaciente(IDadosDoFinanceiro dados, IUsuario
                 if (d.Especialidade is { } esp) ld.Add(new LinhaDoDocumento("Especialidade", esp));
                 if (d.Texto is { } tx) ld.Add(new LinhaDoDocumento("Texto", tx));
                 if (d.Cid is { } dc) ld.Add(new LinhaDoDocumento("CID", dc));
-                return new DocumentoParaImprimir(tipo, d.Id, d.Titulo, d.Data, d.ProfissionalNome, paciente, d.Codigo, d.Itens, ld);
+                return new DocumentoParaImprimir(tipo, d.Id, d.Titulo, d.Data, autor(d.ProfissionalNome)!, paciente, d.Codigo, d.Itens, ld);
             case "recibo":
                 var rb = await Dados.PrimeiroAsync(Dados.Ler<RecebimentoNoBalcao>().Where(x => x.Id == id && x.PacienteId == pacienteId && x.EstornadoEm == null), ct)
                     .ConfigureAwait(false);

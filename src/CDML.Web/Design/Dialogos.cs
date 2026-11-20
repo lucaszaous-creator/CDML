@@ -108,6 +108,8 @@ public sealed class Notificacoes : IDisposable
     {
         lock (_trava)
         {
+            // D051: o mesmo erro, com o mesmo texto, já está na tela (o erro fica até a pessoa fechar): não empilha outro igual.
+            if (n.Prazo is null && _itens.Any(x => x.Prazo is null && x.Tipo == n.Tipo && x.Texto == n.Texto)) return;
             _itens.Add(n);
             if (n.Prazo is { } prazo)
                 _contagens[n.Id] = new Contagem(_relogio.CreateTimer(_ => Remover(n.Id), null, prazo, Timeout.InfiniteTimeSpan), _relogio.GetUtcNow(), prazo);

@@ -38,7 +38,8 @@ public sealed class ConsultasDosDocumentos(IDadosDoFinanceiro dados, IUsuarioAtu
             var (paciente, idade) = await PacienteAsync(at.PacienteId, ct).ConfigureAwait(false);
             var cpf = await CpfDoPacienteAsync(at.PacienteId, ct).ConfigureAwait(false);
             var prof = await Dados.PrimeiroAsync(Dados.Ler<ProfissionalDaClinica>().Where(p => p.Id == at.ProfissionalId), ct).ConfigureAwait(false);
-            documentos.AddRange(docs.Select(d => NaTela(d, paciente, idade, cpf, prof, config)));
+            var autor = await AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false);
+            documentos.AddRange(docs.Select(d => NaTela(d, paciente, idade, cpf, prof, config, autor)));
         }
 
         var fichas = await Dados.ListarAsync(Dados.Ler<FichaPreenchida>().Where(f => f.AtendimentoId == at.Id), ct).ConfigureAwait(false);
@@ -50,7 +51,8 @@ public sealed class ConsultasDosDocumentos(IDadosDoFinanceiro dados, IUsuarioAtu
         var sugerido = modelos.GroupBy(m => m.Uso)
             .ToDictionary(g => g.Key, g => (g.FirstOrDefault(m => m.Meu) ?? g.First()).Id);
         return new ExtrasDoAtendimento(at.Id, documentos, textos, modelos, sugerido, fichas.Select(NaTela).ToList(), cids,
-            ultima is null ? null : new ReceitaAnterior(ultima.Id, ultima.Itens, ultima.Orientacoes, ultima.ProfissionalNome, ultima.EmitidaEm));
+            ultima is null ? null : new ReceitaAnterior(ultima.Id, ultima.Itens, ultima.Orientacoes,
+                (await AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false))(ultima.ProfissionalNome)!, ultima.EmitidaEm));
     }
 
     public async Task<DocumentoClinicoNaTela?> DocumentoAsync(Guid documentoId, CancellationToken ct = default)
@@ -75,7 +77,8 @@ public sealed class ConsultasDosDocumentos(IDadosDoFinanceiro dados, IUsuarioAtu
         // B51: a folha leva o número e o código de conferência da central de documentos (o que "Conferir documento" aceita), como a
         // receita comum e o atestado; o código de reserva do documento (RC-…) fica só para quando a central não tem o registro.
         var central = await Dados.PrimeiroAsync(Dados.Ler<DocumentoNaCentralDeDocumentos>().Where(c => c.OrigemId == d.Id), ct).ConfigureAwait(false);
-        return NaTela(d, paciente, idade, await CpfDoPacienteAsync(d.PacienteId, ct).ConfigureAwait(false), prof, config)
+        var autorDaFolha = await AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false);
+        return NaTela(d, paciente, idade, await CpfDoPacienteAsync(d.PacienteId, ct).ConfigureAwait(false), prof, config, autorDaFolha)
             with { NumeroNaCentral = central?.Numero, CodigoDeConferencia = central?.Codigo };
     }
 
@@ -98,8 +101,9 @@ public sealed class ConsultasDosDocumentos(IDadosDoFinanceiro dados, IUsuarioAtu
     }
 
     /// <summary>O documento como a tela e o papel mostram. Uma montagem só (a emissão, a leitura e a reimpressão usam a mesma).</summary>
-    internal static DocumentoClinicoNaTela NaTela(DocumentoClinico d, string paciente, int? idade, string? cpf, ProfissionalDaClinica? prof, ConfiguracaoDoFinanceiro config) =>
-        new(d.Id, d.AtendimentoId, d.Tipo, d.Codigo, d.Titulo, d.Texto, d.Especialidade, d.Cid, d.Itens, paciente, idade, cpf, d.ProfissionalNome,
+    internal static DocumentoClinicoNaTela NaTela(DocumentoClinico d, string paciente, int? idade, string? cpf, ProfissionalDaClinica? prof, ConfiguracaoDoFinanceiro config,
+        Func<string?, string?>? autor = null) =>
+        new(d.Id, d.AtendimentoId, d.Tipo, d.Codigo, d.Titulo, d.Texto, d.Especialidade, d.Cid, d.Itens, paciente, idade, cpf, autor?.Invoke(d.ProfissionalNome) ?? d.ProfissionalNome,
             prof is null ? null : $"{prof.Conselho} {prof.NumeroNoConselho}/{prof.UfDoConselho}",
             ClinicaNoDocumento.De(config), d.Data, d.EmitidoEm);
 
@@ -111,10 +115,11 @@ public sealed class ConsultasDosDocumentos(IDadosDoFinanceiro dados, IUsuarioAtu
     /// </summary>
     internal static async Task AcrescentarAoHistoricoAsync(IDadosDoFinanceiro dados, Guid pacienteId, List<ItemDoHistorico> itens, CancellationToken ct)
     {
+        var autor = await AutorDoRegistroClinico.ResolverAsync(dados, ct).ConfigureAwait(false);
         var docs = await dados.ListarAsync(dados.Ler<DocumentoClinico>().Where(d => d.PacienteId == pacienteId), ct).ConfigureAwait(false);
         itens.AddRange(docs.Select(d => new ItemDoHistorico(TipoNoHistorico.Documento, d.Id, d.AtendimentoId, d.EmitidoEm,
             RotulosDosDocumentos.TituloNoHistorico(d.Tipo, d.Titulo, d.Itens.Count),
-            Trecho(d.Tipo == TipoDeDocumentoClinico.ReceitaDeControleEspecial ? string.Join(" · ", d.Itens) : d.Texto), d.ProfissionalNome)));
+            Trecho(d.Tipo == TipoDeDocumentoClinico.ReceitaDeControleEspecial ? string.Join(" · ", d.Itens) : d.Texto), autor(d.ProfissionalNome)!)));
 
         var fichas = await dados.ListarAsync(
             from f in dados.Ler<FichaPreenchida>()

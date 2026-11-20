@@ -117,6 +117,13 @@ public partial class ConsultorioNoBancoTests
         a.Usuario.Entrar("Alguém sem ligação", DaEnfermagem, Guid.NewGuid());
         (await Triagem(a).TriarAsync(ag, Febre(ClassificacaoDeRisco.Urgente))).Mensagem.Should().Be(BaseDoConsultorio.FraseSemProfissional);
 
+        // D051: com valores impossíveis, as faixas vêm primeiro, todas de uma vez e cada uma no seu campo (antes, só o vínculo).
+        var impossivel = await Triagem(a).TriarAsync(ag, new TriagemInformada("Dor", ClassificacaoDeRisco.Urgente, PressaoSistolica: 999, PressaoDiastolica: 10,
+            Temperatura: 60m, Saturacao: 150, Dor: -4, FrequenciaCardiaca: 80));
+        impossivel.Sucesso.Should().BeFalse();
+        impossivel.Erros.Select(e => e.Campo).Should().BeEquivalentTo(["pressaoSistolica", "pressaoDiastolica", "temperatura", "saturacao", "dor"]);
+        impossivel.Erros.Single(e => e.Campo == "temperatura").Frase.Should().Contain("entre 30 e 45");
+
         var enfermeira = await EnfermeiraAsync(c);
         a.Usuario.Entrar("Enf. Carla Exemplo", DaEnfermagem, enfermeira);
         (await Triagem(a).TriarAsync(ag, Febre(ClassificacaoDeRisco.Urgente))).Sucesso.Should().BeTrue();

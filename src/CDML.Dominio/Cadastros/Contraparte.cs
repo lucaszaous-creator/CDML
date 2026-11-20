@@ -134,9 +134,24 @@ public sealed class Contraparte
         TipoDeDocumento = lido.Tipo;
     }
 
+    /// <summary>
+    /// O formato do e-mail, numa regra só (D036): nome, uma @ e um domínio com ponto ("nome@dominio.com.br"), sem espaço.
+    /// "teste@" não passa (virava o usuário do portal). Vale no novo paciente, na ficha, no pré-cadastro e na régua de cobrança.
+    /// </summary>
+    public static bool EmailValido(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return false;
+        var e = email.Trim();
+        var arroba = e.IndexOf('@', StringComparison.Ordinal);
+        if (arroba <= 0 || arroba != e.LastIndexOf('@') || e.Any(char.IsWhiteSpace)) return false;
+        var dominio = e[(arroba + 1)..];
+        var ponto = dominio.LastIndexOf('.');
+        return ponto > 0 && dominio.Length - ponto - 1 >= 2 && !dominio.StartsWith('.') && !dominio.Contains("..", StringComparison.Ordinal);
+    }
+
     public void DefinirContato(string? email, string? telefone, string? endereco)
     {
-        if (!string.IsNullOrWhiteSpace(email) && (!email.Contains('@', StringComparison.Ordinal) || email.Trim().Contains(' ', StringComparison.Ordinal)))
+        if (!string.IsNullOrWhiteSpace(email) && !EmailValido(email))
         {
             throw new RegraVioladaException("E-mail inválido: confira o endereço (exemplo: nome@dominio.com.br).", "email");
         }

@@ -44,6 +44,20 @@ public class MovimentoPopoutsTests : ContextoDasTelas
     }
 
     [Fact]
+    public void D051_o_mesmo_erro_nao_empilha_duas_vezes()
+    {
+        using var n = new Notificacoes(new RelogioDeTeste());
+        n.Erro("O seu usuário não está ligado a um profissional da clínica.");
+        n.Erro("O seu usuário não está ligado a um profissional da clínica.");
+        n.Itens.Should().ContainSingle("o erro fica até a pessoa fechar: o segundo igual só repetiria a frase");
+        n.Erro("Outra frase.");
+        n.Itens.Should().HaveCount(2);
+        n.Remover(n.Itens[0].Id);
+        n.Erro("O seu usuário não está ligado a um profissional da clínica.");
+        n.Itens.Should().HaveCount(2, "fechado, o mesmo erro pode voltar");
+    }
+
+    [Fact]
     public void Erro_nao_sai_sozinho_e_a_pilha_mostra_no_maximo_tres_saindo_o_sucesso_mais_velho()
     {
         var relogio = new RelogioDeTeste();

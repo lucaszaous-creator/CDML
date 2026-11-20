@@ -58,6 +58,7 @@ public sealed class ServicoDoClinico(IDadosDoFinanceiro dados, IUsuarioAtual usu
             }
 
             var (paciente, idade) = await PacienteAsync(pacienteId, ct).ConfigureAwait(false);
+            var autor = await AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false);
 
             // Leituras uma depois da outra, no mesmo contexto (nunca em paralelo).
             var atendimentos = await Dados.ListarAsync(
@@ -73,24 +74,24 @@ public sealed class ServicoDoClinico(IDadosDoFinanceiro dados, IUsuarioAtual usu
                 .OrderBy(x => x.At.IniciadoEm ?? x.At.CriadoEm)
                 .Select(x => new AtendimentoNaCopia(x.At.IniciadoEm ?? x.At.CriadoEm, CDML.Dominio.Recepcao.Agendamento.Rotulo(x.Tipo), x.Profissional, x.At.Queixa,
                     SinaisEmLinha(x.At), x.At.Evolucao, x.At.Cid, x.At.Finalizado,
-                    adendos[x.At.Id].OrderBy(d => d.Em).Select(d => new AdendoNaCopia(d.Em, d.AutorNome, d.Texto)).ToList()))
+                    adendos[x.At.Id].OrderBy(d => d.Em).Select(d => new AdendoNaCopia(d.Em, autor(d.AutorNome)!, d.Texto)).ToList()))
                 .ToList();
 
             var documentos = new List<DocumentoNaCopia>();
             foreach (var r in await Dados.ListarAsync(Dados.Ler<Prescricao>().Where(x => x.PacienteId == pacienteId), ct).ConfigureAwait(false))
             {
-                documentos.Add(new DocumentoNaCopia(r.EmitidaEm, "Receita", string.Join("; ", r.Itens) + (r.Orientacoes is { } o ? $". Orientações: {o}" : string.Empty), r.ProfissionalNome));
+                documentos.Add(new DocumentoNaCopia(r.EmitidaEm, "Receita", string.Join("; ", r.Itens) + (r.Orientacoes is { } o ? $". Orientações: {o}" : string.Empty), autor(r.ProfissionalNome)!));
             }
 
             foreach (var a in await Dados.ListarAsync(Dados.Ler<Atestado>().Where(x => x.PacienteId == pacienteId), ct).ConfigureAwait(false))
             {
                 var periodo = a.Dias == 0 ? "período do atendimento" : $"{a.Dias} {(a.Dias == 1 ? "dia" : "dias")}";
-                documentos.Add(new DocumentoNaCopia(a.EmitidoEm, "Atestado", periodo + (a.Cid is { } cid ? $" · CID {cid}" : string.Empty), a.ProfissionalNome));
+                documentos.Add(new DocumentoNaCopia(a.EmitidoEm, "Atestado", periodo + (a.Cid is { } cid ? $" · CID {cid}" : string.Empty), autor(a.ProfissionalNome)!));
             }
 
             foreach (var e in await Dados.ListarAsync(Dados.Ler<PedidoDeExame>().Where(x => x.PacienteId == pacienteId), ct).ConfigureAwait(false))
             {
-                documentos.Add(new DocumentoNaCopia(e.PedidoEm, "Pedido de exame", e.Exame + (e.Indicacao is { } i ? $" · indicação: {i}" : string.Empty), e.ProfissionalNome));
+                documentos.Add(new DocumentoNaCopia(e.PedidoEm, "Pedido de exame", e.Exame + (e.Indicacao is { } i ? $" · indicação: {i}" : string.Empty), autor(e.ProfissionalNome)!));
             }
 
             // Os documentos da central (laudo, encaminhamento, termo, controle especial) e as fichas: pelo título e o trecho.
@@ -182,8 +183,9 @@ public sealed class ConsultasDoClinico(IDadosDoFinanceiro dados, IUsuarioAtual u
         var lista = await Dados.ListarAsync(Dados.Ler<ProblemaDoPaciente>().Where(p => p.PacienteId == pacienteId), ct).ConfigureAwait(false);
         RegistrarLeitura(pacienteId, OndeFoiLido.AlergiasEProblemas, null, "Alergias e problemas");
         await Dados.SalvarAsync(ct).ConfigureAwait(false);
+        var autor = await AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false);
         return lista.OrderBy(p => p.Situacao).ThenBy(p => p.Tipo).ThenByDescending(p => p.RegistradoEm)
-            .Select(p => new AlergiaOuProblemaNaTela(p.Id, p.Tipo, p.Descricao, p.Gravidade, p.Situacao, p.RegistradoPorNome, p.RegistradoEm, p.AlteradoPorNome, p.AlteradoEm, p.MotivoDoEngano))
+            .Select(p => new AlergiaOuProblemaNaTela(p.Id, p.Tipo, p.Descricao, p.Gravidade, p.Situacao, autor(p.RegistradoPorNome)!, p.RegistradoEm, autor(p.AlteradoPorNome), p.AlteradoEm, p.MotivoDoEngano))
             .ToList();
     }
 
@@ -222,7 +224,8 @@ public sealed class ConsultasDoClinico(IDadosDoFinanceiro dados, IUsuarioAtual u
         var lista = await Dados.ListarAsync(Dados.Ler<DocumentoNaCentralDeDocumentos>().Where(d => d.PacienteId == pacienteId).OrderByDescending(d => d.EmitidoEm), ct)
             .ConfigureAwait(false);
         var (paciente, _) = await PacienteAsync(pacienteId, ct).ConfigureAwait(false);
-        return lista.Select(d => NaTela(d, paciente)).ToList();
+        var autor = await AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false);
+        return lista.Select(d => NaTela(d, paciente, autor)).ToList();
     }
 
     public async Task<ConferenciaDoDocumento?> ConferirAsync(string? codigo, CancellationToken ct = default)
@@ -239,7 +242,8 @@ public sealed class ConsultasDoClinico(IDadosDoFinanceiro dados, IUsuarioAtual u
         }
 
         var nome = await Dados.PrimeiroAsync(Dados.Ler<Contraparte>().Where(x => x.Id == d.PacienteId).Select(x => x.Nome), ct).ConfigureAwait(false) ?? string.Empty;
-        return new ConferenciaDoDocumento(d.Tipo, d.Titulo, d.Numero, DateOnly.FromDateTime(d.EmitidoEm.DateTime), d.ProfissionalNome,
+        var autor = await AutorDoRegistroClinico.ResolverAsync(Dados, ct).ConfigureAwait(false);
+        return new ConferenciaDoDocumento(d.Tipo, d.Titulo, d.Numero, DateOnly.FromDateTime(d.EmitidoEm.DateTime), autor(d.ProfissionalNome)!,
             DocumentoNaCentralDeDocumentos.Iniciais(nome), d.Situacao, d.CanceladoEm is { } x ? DateOnly.FromDateTime(x.DateTime) : null);
     }
 
@@ -273,7 +277,7 @@ public sealed class ConsultasDoClinico(IDadosDoFinanceiro dados, IUsuarioAtual u
         return linhas.Select(x => new LeituraDoProntuarioNaTela(x.L.Id, x.L.Em, x.L.UsuarioId, x.L.UsuarioNome, x.L.PacienteId, x.Nome, x.L.Onde, x.L.Detalhe)).ToList();
     }
 
-    internal static DocumentoNaCentral NaTela(DocumentoNaCentralDeDocumentos d, string paciente) =>
-        new(d.Id, d.Tipo, d.Titulo, d.Numero, d.Codigo, d.PacienteId, paciente, d.ProfissionalNome, d.EmitidoEm, d.Situacao, d.CanceladoEm, d.CanceladoPorNome,
+    internal static DocumentoNaCentral NaTela(DocumentoNaCentralDeDocumentos d, string paciente, Func<string?, string?>? autor = null) =>
+        new(d.Id, d.Tipo, d.Titulo, d.Numero, d.Codigo, d.PacienteId, paciente, autor?.Invoke(d.ProfissionalNome) ?? d.ProfissionalNome, d.EmitidoEm, d.Situacao, d.CanceladoEm, d.CanceladoPorNome,
             d.MotivoDoCancelamento, d.SegundasVias, d.OrigemId, d.AtendimentoId);
 }

@@ -91,4 +91,20 @@ public class GestaoNaoAssinaComoProfissionalTests
         c.Dados.Ler<AgendaDoProfissional>().Single().UsuarioId.Should().Be(c.MedicoB.Id);
         c.Dados.Ler<CDML.Dominio.Financeiro.RegistroDeAuditoria>().Select(a => a.Resumo).Should().Contain(r => r.Contains($"{c.MedicoA.Id} → {c.MedicoB.Id}", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task D042_o_usuario_promovido_a_Master_deixa_de_ser_o_profissional_nas_linhas_do_consultorio()
+    {
+        // Ligação antiga gravada: o usuário do médico foi promovido a Master. Antes, o Meu dia o tratava como o médico (linhas
+        // "dele", Chamar e Atender ativos) e o serviço recusava calado; agora as linhas não são dele e a tela diz o motivo.
+        var c = await MontarAsync(PermissoesDaRecepcao.ConfigurarAgenda, PermissoesDoAcesso.Gerenciar);
+        (await c.Servico.DefinirGradeAsync(Grade(c.Medico, c.MedicoA.Id))).Sucesso.Should().BeTrue();
+        var logado = new UsuarioFalso("Dra. Ana Exemplo", []);
+        logado.Entrar("Dra. Ana Exemplo", [], c.MedicoA.Id);
+        (await CDML.Aplicacao.Consultorio.ProfissionalEmVista.DoUsuarioAsync(c.Dados, logado, default))?.Id.Should().Be(c.Medico.Id, "o médico ligado é o profissional");
+
+        c.MedicoA.DefinirAcessos(c.Master.PerfilId, [], []);
+        await c.Dados.SalvarAsync();
+        (await CDML.Aplicacao.Consultorio.ProfissionalEmVista.DoUsuarioAsync(c.Dados, logado, default)).Should().BeNull("Master e Gerente não são o profissional (GestaoNaoAssina)");
+    }
 }
