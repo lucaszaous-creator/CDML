@@ -82,6 +82,19 @@ jobs:
           global-json-file: global.json
       - name: Build (aviso é erro)
         run: dotnet build CDML.sln -c Release -warnaserror
+      # O Postgres de teste é descartável: sem fsync e com mais conexões. Com o padrão (100 conexões, fsync a cada transação)
+      # a suíte em paralelo, com um banco por classe, ficava no limite e derrubava testes com "connection is in state Connecting"
+      # e timeout no MigracaoTests (rodadas v31 e v32).
+      - name: Postgres de teste mais rápido
+        env:
+          PGPASSWORD: cdml-ci
+        run: |
+          psql -h localhost -U cdml -d cdml_testes -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" -c "ALTER SYSTEM SET max_connections = 300"
+          docker restart ${{ job.services.postgres.id }}
+          for i in $(seq 1 30); do pg_isready -h localhost -U cdml && break; sleep 1; done
+          psql -h localhost -U cdml -d cdml_testes -tAc "SHOW max_connections"
       - name: Testes
         run: dotnet test CDML.sln -c Release --no-build --logger "console;verbosity=normal"
       # Pacotes com vulnerabilidade conhecida, inclusive os indiretos (o NuGetAudit do .NET 8 só olha os diretos).
