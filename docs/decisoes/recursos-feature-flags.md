@@ -38,3 +38,28 @@ só do Master.
 ## Migração
 
 Tabelas novas `RegrasDeRecurso` e `MudancasDeRecurso` (aditiva). O `BancoCdml` está mapeado; a migração é gerada na rodada.
+
+## Liberar aos poucos (v98, plano aprovado pelo dono em 30/11/2026, item 4)
+
+- **Função nova nasce em teste.** Entra no catálogo com `NovoDesde` (a rodada) e `LigadoPorPadrao: false`. Os recursos de
+  antes da v98 seguem ligados por padrão: o dia de quem já usava não muda. O teste `CatalogoDaLiberacaoTests` barra recurso
+  novo sem essas duas marcas.
+- **Os passos, no pop-out do recurso** (Configuração › Recursos): **Só para mim** (regra do usuário de quem está na tela),
+  **Liberar para o perfil** (regra do perfil), **Para todos** (o ambiente no estado ligado e as exceções de perfil e de usuário
+  saem) e **Recolher** (o ambiente desligado e as exceções saem: ninguém vê; pede confirmação). Nenhuma regra nova de decisão:
+  os passos só combinam as regras de `DecisaoDoRecurso`.
+- **Um passo, um salvamento.** Ou o passo inteiro vale, ou nada muda. Cada regra mexida entra na trilha (`MudancasDeRecurso`)
+  e na auditoria (`recurso.mudou`), com o motivo escrito ou o padrão do passo.
+- **Para quem.** A lista e o pop-out mostram para quantas pessoas ativas o recurso está ligado agora ("Ninguém",
+  "Em teste: 3 de 12 pessoas", "Todos (12)"), pela mesma decisão (`AlcanceDoRecurso`).
+- **Como usar numa função nova:** a chave nova no catálogo com `NovoDesde`, e a tela pergunta
+  `IServicoDeRecursos.EstaLigadoAsync(chave)` (ou entra em `RotasDosRecursos`, se for uma rota inteira).
+
+| Lente | O que muda |
+|---|---|
+| UX | O Master testa sozinho, passa para um perfil e abre para todos em 3 cliques; "Recolher" desfaz em 1, sem publicar. |
+| DX | Uma regra de decisão (`DecisaoDoRecurso`); o passo mora em `ServicoDeRecursos.Liberacao.cs`; o teste do catálogo obriga a marca de função nova. |
+| CX | Função nova não chega a todo mundo de surpresa; o erro de uma função nova atinge só quem a testa. Sem custo e sem serviço externo. |
+| UI | Uma seção no pop-out que já existia e a coluna "Para quem" na lista; botões e selo do design system v6. |
+
+Migração: nenhuma (as tabelas `RegrasDeRecurso` e `MudancasDeRecurso` já existem).

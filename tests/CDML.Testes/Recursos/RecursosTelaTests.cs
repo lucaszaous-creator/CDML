@@ -127,4 +127,34 @@ public class RecursosTelaTests : ContextoDasTelas
         Esperar(comando, () => comando.FindAll("input[placeholder]").Count == 1
             && comando.Find("input[placeholder]").GetAttribute("placeholder") == "Ir para uma tela ou fazer uma ação…");
     }
+
+    /// <summary>
+    /// v98, liberar aos poucos: a lista diz "Para quem" está ligado; no pop-out, Recolher (com confirmação) deixa para ninguém e
+    /// Para todos volta a todos, na hora e na trilha. Prova negativa: "Liberar para o perfil" sem perfil escolhido não grava nada.
+    /// </summary>
+    [Fact]
+    public void Liberar_aos_poucos_recolhe_e_libera_para_todos_e_sem_perfil_nao_grava()
+    {
+        var perguntas = ResponderSimATudo();
+        var t = Abrir();
+        t.FindAll("[data-para-quem]").Should().HaveCount(CatalogoDeRecursos.Todos.Count, "uma coluna \"Para quem\" por recurso");
+        AbrirRecurso(t, CatalogoDeRecursos.LeituraDoBoleto);
+        t.Find("[data-alcance]").TextContent.Should().StartWith("Todos");
+
+        NaFila(t, () => t.Find("[data-liberar=perfil]").Click());
+        Esperar(t, () => t.FindAll("[data-falha]").Count == 1);
+        t.Find("[data-falha]").TextContent.Should().Contain("Escolha o perfil");
+        t.FindAll("[data-trilha-recurso] li").Should().BeEmpty("sem perfil, nada gravou");
+
+        NaFila(t, () => t.Find("[data-liberar=recolher]").Click());
+        Esperar(t, () => t.Find("[data-alcance]").TextContent == "Ninguém");
+        perguntas.Should().Contain(p => p.StartsWith("Desligar Leitura do boleto para todos", StringComparison.Ordinal), "recolher pede confirmação");
+        t.Find("[data-trilha-recurso] li").TextContent.Should().Contain("Produção: herda → desligado").And.Contain("Recolher: ninguém vê");
+        t.Find($"[data-para-quem='{CatalogoDeRecursos.LeituraDoBoleto}']").TextContent.Should().Be("Ninguém");
+
+        NaFila(t, () => t.Find("[data-liberar=todos]").Click());
+        Esperar(t, () => t.Find("[data-alcance]").TextContent.StartsWith("Todos", StringComparison.Ordinal));
+        perguntas.Should().Contain(p => p.StartsWith("Ligar Leitura do boleto para todos", StringComparison.Ordinal), "para todos também pede confirmação");
+        t.FindAll("[data-trilha-recurso] li").Should().HaveCount(2);
+    }
 }
