@@ -57,9 +57,13 @@ public sealed class LeiturasEmParaleloNoBancoTests
         }
 
         raiz.Should().NotBeNull("o teste roda dentro do repositório");
-        var telas = Directory.EnumerateFiles(Path.Combine(raiz!.FullName, "src", "CDML.Web"), "*.razor", SearchOption.AllDirectories)
+        // v98 (item 10): a tela dividida em partes (Tela.Parte.razor.cs) conta como a própria tela.
+        var web = Path.Combine(raiz!.FullName, "src", "CDML.Web");
+        var telas = Directory.EnumerateFiles(web, "*.razor", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(web, "*.razor.cs", SearchOption.AllDirectories))
             .Where(f => File.ReadAllText(f).Contains("Task.WhenAll", StringComparison.Ordinal))
-            .Select(f => Path.GetFileNameWithoutExtension(f))
+            .Select(f => Path.GetFileName(f).Split('.')[0])
+            .Distinct()
             .ToList();
         telas.Should().NotBeEmpty();
         telas.Should().OnlyContain(t => TelasQueLeemEmParalelo.Any(n => n.EndsWith("." + t, StringComparison.Ordinal)),

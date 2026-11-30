@@ -42,11 +42,12 @@
         <div data-recursos>
         <TabelaExtrato TItem="RecursoNaLista" Itens="@itens.Where(r => _area == "todas" || r.Area == _area).ToList()" Chave="r => r.Chave" TamanhoDaPagina="int.MaxValue"
                        Legenda="Recursos do sistema, com o estado neste ambiente e as exceções">
-            <Cabecalho><th scope="col">Recurso</th><th scope="col">Neste ambiente</th><th scope="col" class="num">Exceções</th><th scope="col">Última mudança</th></Cabecalho>
+            <Cabecalho><th scope="col">Recurso</th><th scope="col">Neste ambiente</th><th scope="col">Para quem</th><th scope="col" class="num">Exceções</th><th scope="col">Última mudança</th></Cabecalho>
             <Linha Context="r">
                 <td><button type="button" class="link-linha" data-recurso="@r.Chave" @onclick="() => AbrirAsync(r.Chave)">
-                    <Celula Sub="@r.Onde"><span class="forte">@r.Nome</span></Celula></button></td>
+                    <Celula Sub="@r.Onde"><span class="forte">@r.Nome</span>@if (r.NovoDesde is { } desde) {<text> </text><Selo Texto="@($"Novo · {desde}")" Tipo="info" data-novo />}</Celula></button></td>
                 <td><Interruptor Valor="r.LigadoAqui" ValorChanged="v => AlternarAsync(r, v)" Rotulo="@($"{r.Nome} neste ambiente")" Desabilitado="_gravando" data-interruptor="@r.Chave" /></td>
+                <td data-para-quem="@r.Chave">@ParaQuem(r)</td>
                 <td class="num">@(r.Excecoes == 0 ? "–" : r.Excecoes.ToString(Formato.PtBr))</td>
                 <td>@(r.MudouEm is { } em ? $"{Formato.DataHora(em)} · {r.MudouPor}" : "Nunca mudou")</td>
             </Linha>
@@ -75,6 +76,25 @@
                         @* A gravação vale na hora; o selo diz que a última escolha (ligar/desligar, exceção) foi salva, e quando. *@
                         @if (_salvoEm is { } quando) {<div data-salvo><Selo Texto="@($"Salvo às {Formato.Hora(quando)}")" Tipo="sucesso" /></div>}
                         <CampoTexto Rotulo="Motivo" Id="rc-motivo" @bind-Valor="_motivo" Opcional="true" Exemplo="Teste com a recepção antes de ligar para todos" />
+
+                        @* v98, liberar aos poucos: só para mim → um perfil → todos; "Recolher" volta atrás para ninguém. *@
+                        <section class="pilha g-8" aria-labelledby="rc-liberar" data-liberacao>
+                            <h3 id="rc-liberar" class="t-16 forte">Liberar aos poucos</h3>
+                            <p>Agora: <span class="forte" data-alcance>@ParaQuem(d.Recurso)</span></p>
+                            <div class="linha linha--quebra g-8">
+                                <Botao OnClick="() => LiberarAsync(PassoDaLiberacao.SoParaMim)" data-liberar="so-para-mim">Só para mim</Botao>
+                                <Botao OnClick="ParaTodosAsync" data-liberar="todos">Para todos</Botao>
+                                <Botao Tipo="perigo" OnClick="RecolherAsync" data-liberar="recolher">Recolher</Botao>
+                            </div>
+                            @if (d.Perfis.Count > 0)
+                            {
+                                <div class="pilha g-8">
+                                    <CampoSelecao Rotulo="Para um perfil" Id="rc-liberar-perfil" Opcoes="@d.Perfis.Select(p => new Opcao(p.Alvo, p.Nome)).ToList()"
+                                                  Valor="@_perfilDaLiberacao" ValorChanged="v => _perfilDaLiberacao = v" Escolha="Escolha o perfil" />
+                                    <Botao OnClick="() => LiberarAsync(PassoDaLiberacao.ParaUmPerfil)" data-liberar="perfil">Liberar para o perfil</Botao>
+                                </div>
+                            }
+                        </section>
 
                         <section class="pilha g-8" aria-labelledby="rc-ambientes" data-escopo="ambiente">
                             <h3 id="rc-ambientes" class="t-16 forte">Ambiente</h3>
@@ -126,6 +146,7 @@
     private string? _aberto;
     private string? _motivo;
     private string? _novoUsuario;
+    private string? _perfilDaLiberacao;
     private string? _falha;
     private bool _gravando;
     private string _area = "todas";
@@ -181,6 +202,47 @@
     /// <summary>Quando a última mudança do recurso aberto foi gravada (a gravação é imediata). Nulo antes de qualquer mudança.</summary>
     private DateTimeOffset? _salvoEm;
 
+    /// <summary>"Para quem" está ligado agora: ninguém, alguns (em teste) ou todos. A conta vem do serviço (AlcanceDoRecurso).</summary>
+    private static string ParaQuem(RecursoNaLista r) =>
+        r.Pessoas == 0 ? (r.LigadoAqui ? "Todos" : "Ninguém")
+        : r.LigadoPara == 0 ? "Ninguém"
+        : r.LigadoPara == r.Pessoas ? $"Todos ({r.Pessoas.ToString(Formato.PtBr)})"
+        : $"Em teste: {r.LigadoPara.ToString(Formato.PtBr)} de {r.Pessoas.ToString(Formato.PtBr)} pessoas";
+
+    private async Task LiberarAsync(PassoDaLiberacao passo)
+    {
+        if (_gravando || _aberto is not { } chave) return;
+        Guid? perfil = null;
+        if (passo == PassoDaLiberacao.ParaUmPerfil)
+        {
+            if (!Guid.TryParse(_perfilDaLiberacao, out var p)) { _falha = "Escolha o perfil."; return; }
+            perfil = p;
+        }
+
+        var feito = passo switch
+        {
+            PassoDaLiberacao.SoParaMim => "Ligado só para você",
+            PassoDaLiberacao.ParaUmPerfil => "Ligado para o perfil",
+            PassoDaLiberacao.ParaTodos => "Ligado para todos",
+            _ => "Recolhido: ninguém vê",
+        };
+        await GravarComAsync(() => Servico.LiberarAsync(chave, passo, perfil, _motivo), feito);
+    }
+
+    /// <summary>"Para todos" tira também quem foi desligado de propósito (pedido da revisão, 30/11): pede confirmação.</summary>
+    private async Task ParaTodosAsync()
+    {
+        if (!await Dialogos.ConfirmarAsync($"Ligar {_detalhe.Dado?.Recurso.Nome ?? "o recurso"} para todos?",
+                "Tira as exceções de perfil e de pessoa: quem foi desligado de propósito também passa a ver. Dá para recolher depois.", "Ligar para todos")) return;
+        await LiberarAsync(PassoDaLiberacao.ParaTodos);
+    }
+
+    private async Task RecolherAsync()
+    {
+        if (!await ConfirmarDesligarAsync(_detalhe.Dado?.Recurso.Nome ?? "o recurso", "para todos (recolher)")) return;
+        await LiberarAsync(PassoDaLiberacao.Recolher);
+    }
+
     private static string Estado(bool? ligado) => ligado switch { true => "ligado", false => "desligado", null => "herda" };
 
     private static string ValorDe(bool? ligado) => ligado switch { true => "ligado", false => "desligado", null => "herda" };
@@ -200,14 +262,16 @@
         await GravarAsync(new MudancaPedida(chave, e.Escopo, e.Alvo, ligado, _motivo), $"{e.Nome}: {Estado(ligado)}");
     }
 
-    private async Task GravarAsync(MudancaPedida pedido, string feito)
+    private Task GravarAsync(MudancaPedida pedido, string feito) => GravarComAsync(() => Servico.MudarAsync(pedido), feito);
+
+    private async Task GravarComAsync(Func<Task<CDML.Aplicacao.Financeiro.Resultado>> gravar, string feito)
     {
         if (_gravando) return;
         _gravando = true;
         _falha = null;
         try
         {
-            var r = await Servico.MudarAsync(pedido);
+            var r = await gravar();
             if (!r.Sucesso)
             {
                 if (_aberto is null) Notificacoes.Erro(r.Mensagem ?? "Nada mudou."); else _falha = r.Mensagem;
@@ -218,6 +282,7 @@
             if (_aberto is not null) _salvoEm = Relogio.Agora;   // no pop-out, a confirmação fica: "Salvo às hh:mm"
             _motivo = null;
             _novoUsuario = null;
+            _perfilDaLiberacao = null;
             if (_aberto is not null) await LerDetalheAsync();
             await CarregarAsync();
         }

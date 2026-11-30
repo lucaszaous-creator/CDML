@@ -13,7 +13,12 @@ public enum EscopoDoRecurso
 /// <summary>Um recurso que pode ser ligado ou desligado sem publicar de novo. O catálogo mora no código; o estado, no banco.</summary>
 /// <param name="Chave">Identificador estável (minúsculas e hífen). Nunca muda depois de publicado.</param>
 /// <param name="Area">A aba da tela Configuração › Recursos.</param>
-public sealed record DefinicaoDeRecurso(string Chave, string Nome, string Descricao, string Area, string Onde, bool LigadoPorPadrao = true);
+/// <param name="NovoDesde">
+/// v98 (plano aprovado pelo dono, 30/11/2026: "liberar aos poucos"): a rodada em que a função nova entrou. Função nova nasce EM
+/// TESTE (desligada para todos) e o Master libera aos poucos: só para ele, para um perfil, para todos. Nulo: recurso de antes da
+/// v98, que segue ligado por padrão (o dia de quem já usava não muda).
+/// </param>
+public sealed record DefinicaoDeRecurso(string Chave, string Nome, string Descricao, string Area, string Onde, bool LigadoPorPadrao = true, string? NovoDesde = null);
 
 /// <summary>
 /// Os recursos que a clínica liga e desliga em Configuração › Recursos, todos LIGADOS por padrão (o comportamento de hoje não
@@ -205,6 +210,21 @@ public static class DecisaoDoRecurso
             ?? De(EscopoDoRecurso.Perfil, perfilId?.ToString())
             ?? De(EscopoDoRecurso.Ambiente, ambiente);
         return regra?.Ligado ?? definicao.LigadoPorPadrao;
+    }
+}
+
+/// <summary>
+/// v98: para quantas pessoas ativas o recurso está ligado agora, pela mesma <see cref="DecisaoDoRecurso"/> (uma regra, um lugar).
+/// É o que a tela mostra em "Para quem": ninguém, alguns (em teste) ou todos.
+/// </summary>
+public static class AlcanceDoRecurso
+{
+    public static (int Ligados, int Pessoas) Contar(string chave, IEnumerable<RegraDeRecurso> regras, string ambiente, IEnumerable<(Guid Usuario, Guid Perfil)> pessoas)
+    {
+        ArgumentNullException.ThrowIfNull(pessoas);
+        var regrasDoRecurso = regras.Where(r => r.Chave == chave).ToList();
+        var lista = pessoas.ToList();
+        return (lista.Count(p => DecisaoDoRecurso.EstaLigado(chave, regrasDoRecurso, ambiente, p.Perfil, p.Usuario)), lista.Count);
     }
 }
 

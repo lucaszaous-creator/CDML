@@ -81,7 +81,7 @@ class Indice:
         attr = re.compile(r"\[Inject\][^;]*?\b(?:" + alt + r")\b")
         for p, t in self.cs.items():
             if p.name.endswith(".razor.cs") and attr.search(t):
-                par = p.with_name(p.name[: -len(".cs")])
+                par = p.with_name(p.name.split(".")[0] + ".razor")
                 if par in self.razor:
                     achadas.append(par)
         return achadas
@@ -151,7 +151,7 @@ def escolher(mudou: list[str]) -> tuple[list[str], list[str]]:
                 componentes.append(caminho)
             continue
         if arq.endswith(".razor.cs"):
-            par = caminho.with_name(caminho.name[: -len(".cs")])
+            par = caminho.with_name(caminho.name.split(".")[0] + ".razor")   # v98: Tela.razor.cs e as partes Tela.Parte.razor.cs
             if par in ind.razor:
                 (das_telas([par], f"tela mudada ({arq})") if ind.rotas(par) else componentes.append(par))
             continue

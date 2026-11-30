@@ -238,6 +238,23 @@ public class ComponentesTests : ContextoDasTelas
         js.Should().Contain("focarSeLivre: function (el, dono)").And.Contain("if (livre) el.focus();");
     }
 
+    /// <summary>
+    /// v98, foco completo do pop-out (lição 38): quem abriu é o foco da hora do desenho, como antes; o controle ACIONADO é só a
+    /// reserva para quando outro componente puxou o foco DEPOIS da ação (ou o foco ficou na página). A camada de "clique fora" e o
+    /// véu apagam a reserva. O comportamento no navegador está no robô FocoDoPopoutTests; aqui, a guarda de que a regra não some.
+    /// </summary>
+    [Fact]
+    public void No_navegador_o_pop_out_volta_a_quem_foi_acionado_so_quando_o_foco_foi_puxado()
+    {
+        var raiz = new DirectoryInfo(AppContext.BaseDirectory);
+        while (raiz is not null && !File.Exists(Path.Combine(raiz.FullName, "CDML.sln"))) raiz = raiz.Parent;
+        var js = File.ReadAllText(Path.Combine(raiz!.FullName, "src", "CDML.Web", "wwwroot", "js", "cdml.js"));
+        js.Should().Contain("ultimoFoco = quemAbriu(caixa);", "o pop-out pergunta quem abriu")
+            .And.Contain("if (!r || r === agora", "no caso normal (o foco ainda em quem foi acionado) nada muda")
+            .And.Contain("return semFoco || focoNo > acionadoNo ? r : agora;", "a reserva só vale com o foco puxado depois da ação")
+            .And.Contain("!alvo.matches('.popout-fora, .veu, [aria-hidden=true]')", "o clique fora e o véu não viram quem abriu");
+    }
+
     [Fact]
     public async Task Confirmacao_responde_sim_ou_nao_e_cancelar_e_sempre_nao()
     {

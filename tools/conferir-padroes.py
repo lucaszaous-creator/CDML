@@ -541,6 +541,30 @@ def conferir_razor(raiz: Path) -> list[Achado]:
     return achados
 
 
+def conferir_partes_de_tela(raiz: Path) -> list[Achado]:
+    """v98 (item 10, telas divididas): a parte de uma tela (Tela.Parte.razor.cs) leva o texto de tela junto (avisos, títulos de
+    confirmação). Os literais dela passam pelas mesmas regras de texto do .razor (chave crua e palavra difícil)."""
+    achados: list[Achado] = []
+    for a in arquivos(raiz, "*.razor.cs"):
+        t = a.read_text(encoding="utf-8")
+        linhas = t.splitlines()
+        r = rel(raiz, a)
+        for pos, texto, _ in textos_csharp(t, 0, len(t)):
+            n = linha_de(t, pos)
+            linha_toda = linhas[n - 1] if n - 1 < len(linhas) else ""
+            if SO_IDENTIFICADOR.match(texto) or LINHA_DE_LOG.search(linha_toda):
+                continue
+            for m in CHAVE_CRUA.finditer(texto):
+                if not justificada(linhas, n, PADRAO_JUSTIFICADO):
+                    achados.append(Achado("chave", r, n, m.group(0),
+                                          "chave de modelo crua no texto de tela: troque pelo valor (interpolação) ou tire"))
+            for rx, troca in PALAVRAS:
+                for m in rx.finditer(texto):
+                    if not justificada(linhas, n, PALAVRA_JUSTIFICADA):
+                        achados.append(Achado("palavra", r, n, contexto(texto, m), f"palavra difícil na tela: {troca}"))
+    return achados
+
+
 # v95.1 (QA de Serviços e preços): o nome e a descrição de uma permissão aparecem em Acessos › Perfis, mas moram num atributo
 # C# ([Permissao("Área", "verbo", Descricao = "...")]), fora do .razor. Aqui só valem as palavras de função que saiu inteira
 # (v95: especialidade, retorno grátis); as de linguagem simples ("conciliar", "estornar") seguem só no .razor.
@@ -912,8 +936,8 @@ def conferir_atributo_solto(raiz: Path) -> list[Achado]:
 # ───────────────────────── Juntar ─────────────────────────
 
 def conferir(raiz: Path) -> list[Achado]:
-    return (conferir_css(raiz) + conferir_razor(raiz) + conferir_permissoes(raiz) + conferir_flutuante(raiz) + conferir_previa(raiz)
-            + conferir_atributo_solto(raiz))
+    return (conferir_css(raiz) + conferir_razor(raiz) + conferir_partes_de_tela(raiz) + conferir_permissoes(raiz) + conferir_flutuante(raiz)
+            + conferir_previa(raiz) + conferir_atributo_solto(raiz))
 
 
 def ler_conhecidos() -> list[dict]:
