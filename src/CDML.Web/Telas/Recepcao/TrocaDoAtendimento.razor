@@ -71,7 +71,11 @@
         else
         {
             <Botao OnClick="FecharAsync">Voltar</Botao>
-            <Botao Tipo="principal" OnClick="ConfirmarAsync" RotuloAoGravar="Gravando…" Desabilitado="@(_tela is null)" data-acao="@(SoValor ? "confirmar-ajuste" : "confirmar-troca")">
+            @if (!SoValor && _previa?.PedeOGerente is not null)
+            {
+                <Botao OnClick="PedirAoGerenteAsync" RotuloAoGravar="Enviando…" Desabilitado="@_pedido" data-acao="pedir-ao-gerente">@(_pedido ? "Pedido enviado" : "Pedir ao gerente")</Botao>
+            }
+            <Botao Tipo="principal" OnClick="ConfirmarAsync" RotuloAoGravar="Gravando…" Desabilitado="@(_tela is null || (!SoValor && _previa?.PedeOGerente is not null))" data-acao="@(SoValor ? "confirmar-ajuste" : "confirmar-troca")">
                 @(SoValor ? "Ajustar valor" : "Trocar atendimento")
             </Botao>
         }
@@ -99,6 +103,7 @@
     private string? _detalhe;
     private PreviaDaTroca? _previa;
     private PreviaDaTroca? _feito;
+    private bool _pedido;
     private TrocaNaResposta? _resposta;
 
     private static readonly IReadOnlyList<OpcaoDeEscolha> Motivos =
@@ -121,7 +126,7 @@
     {
         if (_aberto == AgendamentoId) return;
         _aberto = AgendamentoId;
-        (_tela, _falhou, _tipo, _valor, _motivo, _detalhe, _previa, _feito, _resposta) = (null, false, null, null, null, null, null, null, null);
+        (_tela, _falhou, _tipo, _valor, _motivo, _detalhe, _previa, _feito, _resposta, _pedido) = (null, false, null, null, null, null, null, null, null, false);
         if (AgendamentoId is not { } id) return;
         try
         {
@@ -166,6 +171,8 @@
                 @if (p.ValorPara is not null && p.Cobertura is { } cobertura) {<LinhaDoResumo Rotulo="Conta">@cobertura</LinhaDoResumo>}
             }
             @if (p.AvisoDoHorario is { } aviso) {<Aviso Tipo="atencao" Compacto="true" data-aviso-do-horario>@aviso</Aviso>}
+            @if (p.AvisoDoRepasse is { } repasse) {<Aviso Tipo="info" Compacto="true" data-aviso-do-repasse>@repasse</Aviso>}
+            @if (p.PedeOGerente is { } gerente) {<Aviso Tipo="atencao" Compacto="true" data-pede-o-gerente>@gerente</Aviso>}
         </ResumoDaAcao>;
 
     private static string Valor(decimal? v) => v is { } x ? Formato.Dinheiro(x) : "sem preço";
@@ -173,7 +180,7 @@
     private async Task TrocarTipoAsync(string? valor)
     {
         _tipo = Guid.TryParse(valor, out var g) ? g : null;
-        _previa = null;
+        (_previa, _pedido) = (null, false);
         if (_tipo is null || AgendamentoId is not { } id) return;
         _resposta = await Servico.PreverTrocaAsync(id, _tipo);
         _previa = _resposta.Previa;
@@ -201,8 +208,19 @@
 
     private Task FecharAsync() => OnFechar.InvokeAsync();
 
+    /// <summary>v101: sem a permissão de ajustar o valor, a troca por um mais barato vira um recado para a gerência.</summary>
+    private async Task PedirAoGerenteAsync()
+    {
+        if (AgendamentoId is not { } id) return;
+        var r = await Servico.PedirAoGerenteAsync(id, _tipo);
+        _resposta = new TrocaNaResposta(r, _previa);
+        if (!r.Ok) return;
+        _pedido = true;
+        Notificacoes.Sucesso(r.Mensagem);
+    }
+
     /// <summary>Entradas e saídas com a saída já preenchida: o valor e o motivo (a recepção confere a forma e grava).</summary>
     private string LinkDaDevolucao(PreviaDaTroca p) =>
-        $"recepcao/caixa?acao=saida&valor={p.ADevolver.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}"
+        $"recepcao/caixa?acao=saida&atendimento={AgendamentoId}&valor={p.ADevolver.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}"
         + $"&motivo={Uri.EscapeDataString($"Devolução a {_tela?.Paciente}: {(SoValor ? "ajuste de valor" : $"troca para {p.Para}")}")}";
 }

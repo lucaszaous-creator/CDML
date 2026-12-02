@@ -387,7 +387,9 @@ jobs:
       CDML_ROBOS: carga-ci
       CDML_CARGA_USUARIOS: "15"
       CDML_CARGA_MINUTOS: "5"
-      CDML_CARGA_SAIDA: TestResults/carga
+      # v101: caminho absoluto. O relativo caía na pasta do bin (o dotnet test roda lá) e o artefato subia sem o relatório e sem o
+      # servidor.log da carga: a reprovação de 02/12 ficou sem o registro do servidor para explicar.
+      CDML_CARGA_SAIDA: ${{ github.workspace }}/TestResults/carga
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

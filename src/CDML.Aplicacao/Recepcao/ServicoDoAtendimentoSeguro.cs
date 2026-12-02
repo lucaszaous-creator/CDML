@@ -116,6 +116,7 @@ public sealed class ServicoDoAtendimentoSeguro(IDadosDoFinanceiro dados, IUsuari
                 var a = agendamentos[s.AgendamentoId];
                 a.MarcarAtendido(autor, Agora);
                 Auditar("recepcao.atendido", nameof(Agendamento), a.Id, $"Concluído sozinho às {Agora:HH\\:mm}: passou do prazo do profissional, com chegada registrada");
+                await RepasseDaTroca.AbaterAsDevolucoesAnterioresAsync(Dados, a, Hoje, autor, Agora, ct).ConfigureAwait(false);
                 await RetornoDoAtendimento.GerarSemSalvarAsync(Dados, a, autor, Agora, ct).ConfigureAwait(false);
                 n++;
             }

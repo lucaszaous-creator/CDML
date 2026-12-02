@@ -125,6 +125,35 @@ public sealed partial class ServidorDosRobos : IAsyncDisposable
         return falhas;
     }
 
+    private int _avisosAte;
+
+    /// <summary>
+    /// Linhas novas com "warn:" desde a última leitura (cursor próprio, independente de <see cref="FalhasNovas"/>), com a mensagem da
+    /// linha seguinte. Não reprova: é o que a tela engole em silêncio (ex.: uma leitura que caiu no tempo do banco e virou aviso) e
+    /// explica uma tela que demorou. v101: a carga reprovou por 30 s de espera sem nenhum "fail:", e o aviso não estava no relatório.
+    /// </summary>
+    public IReadOnlyList<string> AvisosNovos()
+    {
+        string novo;
+        lock (_trava)
+        {
+            novo = _registro.ToString(_avisosAte, _registro.Length - _avisosAte);
+            _avisosAte = _registro.Length;
+        }
+
+        var linhas = novo.Split('\n');
+        var avisos = new List<string>();
+        for (var i = 0; i < linhas.Length; i++)
+        {
+            if (linhas[i].StartsWith("warn:", StringComparison.Ordinal))
+            {
+                avisos.Add($"{linhas[i].Trim()} {(i + 1 < linhas.Length ? linhas[i + 1].Trim() : string.Empty)}".Trim());
+            }
+        }
+
+        return avisos;
+    }
+
     /// <summary>
     /// A única falha do registro que não é defeito: o navegador já saiu da tela (o robô foi para outra, ou fechou a aba)
     /// e o servidor, ao descartar a conexão minutos depois, cancela a troca de endereço que estava pendente. Ninguém vê.

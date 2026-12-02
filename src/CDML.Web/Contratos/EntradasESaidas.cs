@@ -15,7 +15,7 @@ public interface IEntradasESaidasNaTela
     /// <summary>Campo vazio (nulo) vira o erro no próprio campo, sem chamar o motor. A chave (gerada ao abrir o formulário) nunca lança duas vezes.</summary>
     /// <param name="confirmouNegativo">D5: a saída que deixa a forma negativa volta com o erro "Confirmar"; confirmada, entra.</param>
     Task<ResultadoDaAcao> LancarSaidaAsync(decimal? valor, FormaNoBalcao? forma, string? motivo, Guid? categoriaId, Guid chave, bool confirmouNegativo = false,
-        CancellationToken ct = default);
+        Guid? agendamentoId = null, CancellationToken ct = default);
 
     /// <summary>D5: estorna a saída, com motivo e trilha (quem lançou, nos primeiros minutos; ou quem pode devolver). Campo: "Motivo".</summary>
     Task<ResultadoDaAcao> EstornarSaidaAsync(Guid movimentoId, string? motivo, CancellationToken ct = default);

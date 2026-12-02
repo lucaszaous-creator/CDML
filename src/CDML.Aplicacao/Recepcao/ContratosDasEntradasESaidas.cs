@@ -77,7 +77,12 @@ public sealed record FiltroDoDia(DateOnly Dia, string? QuemLancou = null, FormaN
 
 /// <summary>"Lançar saída": valor, forma, motivo e categoria de despesa. A chave evita o duplo clique.</summary>
 /// <param name="ConfirmouNegativo">D5 (teste de uso de 01/12/2026): a saída que deixa a forma negativa no dia só entra confirmada.</param>
-public sealed record SaidaInformada(decimal Valor, FormaNoBalcao Forma, string Motivo, Guid CategoriaId, Guid? ChaveDeIdempotencia = null, bool ConfirmouNegativo = false);
+/// <param name="AgendamentoId">
+/// v101: a devolução ao paciente ligada a um atendimento (a troca por um mais barato depois de pago): o repasse percentual do
+/// profissional desconta o devolvido (<see cref="RepasseDaTroca"/>).
+/// </param>
+public sealed record SaidaInformada(decimal Valor, FormaNoBalcao Forma, string Motivo, Guid CategoriaId, Guid? ChaveDeIdempotencia = null, bool ConfirmouNegativo = false,
+    Guid? AgendamentoId = null);
 
 public sealed record CategoriaDeSaida(Guid Id, string Codigo, string Nome);
 

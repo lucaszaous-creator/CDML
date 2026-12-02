@@ -165,6 +165,8 @@ public class TrocaDeAtendimentoNoBancoTests
         await ChegarEPagarAsync(c, ag, 250m);
         var movimentos = await a.Banco().Set<Movimento>().AsNoTracking().CountAsync();
 
+        // v101: depois de pago, o mais barato é desconto: quem troca é quem ajusta o valor (a gerência).
+        a.Usuario.Entrar("Renata Gestora", [PermissoesDaRecepcao.AjustarValorDoAtendimento, .. DaRecepcao]);
         var previa = (await a.Servico<IServicoDaTrocaDeAtendimento>().PreverTrocaAsync(ag, c.Sem)).Valor!;
         (previa.ValorPara, previa.ADevolver, previa.AReceber).Should().Be((180m, 70m, 0m));
         var r = await a.Servico<IServicoDaTrocaDeAtendimento>().TrocarAsync(ag, c.Sem);
@@ -239,7 +241,7 @@ public class TrocaDeAtendimentoNoBancoTests
         // O exemplo da cliente: marcou com preventivo, pagou R$ 250, é sem preventivo.
         var c = await CenarioAsync();
         await using var a = c.A;
-        a.Usuario.Entrar("Renata Gestora", [.. UsuarioFalso.TodasAsPermissoes, .. DaRecepcao]);
+        a.Usuario.Entrar("Renata Gestora", [.. UsuarioFalso.TodasAsPermissoes, PermissoesDaRecepcao.AjustarValorDoAtendimento, .. DaRecepcao]);
         var repasses = a.Servico<IServicoDeRepasses>();
         var opcoes = (await repasses.OpcoesParaRegraAsync()).Procedimentos;
         string Codigo(string nome) => opcoes.First(o => o.Descricao == nome).Codigo;

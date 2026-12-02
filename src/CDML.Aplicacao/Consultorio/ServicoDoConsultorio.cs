@@ -120,6 +120,7 @@ public sealed class ServicoDoConsultorio(
             {
                 a.MarcarAtendido(Autor, Agora);
                 Auditar("recepcao.atendido", nameof(Agendamento), a.Id, $"Atendido às {Agora:HH\\:mm} (finalizado no consultório)");
+                await RepasseDaTroca.AbaterAsDevolucoesAnterioresAsync(Dados, a, Hoje, Autor, Agora, ct).ConfigureAwait(false);
                 await RetornoDoAtendimento.GerarSemSalvarAsync(Dados, a, Autor, Agora, ct).ConfigureAwait(false);
             }
 

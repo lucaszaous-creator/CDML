@@ -241,8 +241,35 @@ internal sealed class UsuarioDaCarga(int numero, PerfilDaCarga perfil, string se
         Medir("Ficha do paciente", "menu", relogio);
     }
 
-    private async Task EsperarProntaAsync(string caminho, bool prefixo, string? marcador, string? titulo) =>
-        await _p.WaitForFunctionAsync(ScriptsDaCarga.Pronta, new { caminho, prefixo, marcador, titulo }, new() { Timeout = ScriptsDaCarga.EsperaDaTela, PollingInterval = 25 });
+    /// <summary>
+    /// Espera a tela ficar pronta. Passou da espera: continua reprovando, mas antes espera mais um tanto para dizer QUANDO ela
+    /// ficou pronta ("pronta em 30,2 s": travou e voltou; "nem em 60 s": não voltou). v101: a carga reprovou com a tela já pronta
+    /// na hora do retrato, e não dava para separar a tela lenta da que nunca abre.
+    /// </summary>
+    private async Task EsperarProntaAsync(string caminho, bool prefixo, string? marcador, string? titulo)
+    {
+        var argumentos = new { caminho, prefixo, marcador, titulo };
+        var relogio = Stopwatch.StartNew();
+        try
+        {
+            await _p.WaitForFunctionAsync(ScriptsDaCarga.Pronta, argumentos, new() { Timeout = ScriptsDaCarga.EsperaDaTela, PollingInterval = 25 });
+        }
+        catch (TimeoutException primeira)
+        {
+            string quando;
+            try
+            {
+                await _p.WaitForFunctionAsync(ScriptsDaCarga.Pronta, argumentos, new() { Timeout = ScriptsDaCarga.EsperaDaTela, PollingInterval = 25 });
+                quando = $"pronta só em {relogio.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} s";
+            }
+            catch (Exception e) when (e is TimeoutException or PlaywrightException)
+            {
+                quando = $"não ficou pronta nem em {relogio.Elapsed.TotalSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)} s";
+            }
+
+            throw new TimeoutException($"{primeira.Message.Split('\n')[0]} ({quando}, {DateTimeOffset.UtcNow:HH:mm:ss} UTC)", primeira);
+        }
+    }
 
     private void Medir(string tela, string tipo, Stopwatch relogio) =>
         medicoes.Anotar(new Medida(DateTimeOffset.UtcNow, numero, perfil, tela, tipo, relogio.ElapsedMilliseconds));

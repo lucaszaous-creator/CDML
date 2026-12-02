@@ -19,6 +19,7 @@ public sealed class CargaNoCiTests(ITestOutputHelper saida)
         Environment.SetEnvironmentVariable("CDML_CARGA_CONTAS", sistema.ArquivoDasContas);
         Environment.SetEnvironmentVariable("CDML_CARGA_TROCAR_SENHA", "1");
 
+        sistema.Servidor.AvisosNovos();   // os avisos da subida não são da carga
         Exception? daCarga = null;
         try
         {
@@ -30,9 +31,14 @@ public sealed class CargaNoCiTests(ITestOutputHelper saida)
         }
 
         var falhas = sistema.Servidor.FalhasNovas();
+        // v101: os "warn:" da janela da carga (o que a tela engoliu sem "fail:"), agrupados, para explicar uma tela que demorou.
+        var avisos = string.Join('\n', sistema.Servidor.AvisosNovos().GroupBy(a => a).OrderByDescending(g => g.Count()).Take(15)
+            .Select(g => $"{g.Count()}× {g.Key}"));
         saida.WriteLine(falhas.Count == 0 ? "servidor: nenhum fail: na carga" : "servidor:\n" + string.Join('\n', falhas.Take(20)));
+        saida.WriteLine(avisos.Length == 0 ? "servidor: nenhum warn: na carga" : "servidor, avisos na carga:\n" + avisos);
         Assert.True(daCarga is null && falhas.Count == 0,
-            $"{daCarga?.Message}\n{(falhas.Count == 0 ? string.Empty : "Falhas no servidor durante a carga:\n" + string.Join('\n', falhas.Take(20)))}");
+            $"{daCarga?.Message}\n{(falhas.Count == 0 ? string.Empty : "Falhas no servidor durante a carga:\n" + string.Join('\n', falhas.Take(20)))}"
+            + (avisos.Length == 0 ? string.Empty : $"\nAvisos do servidor durante a carga (não reprovam):\n{avisos}"));
     }
 }
 

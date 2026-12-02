@@ -306,3 +306,9 @@ num robô Playwright quer dizer que ele foi pulado (01/12, item 2 da Clínica e 
 
 - O que aconteceu (v100, 02/12): o teste AgendaPorEventoTests marcava um encaixe às 22h de "hoje" pelo relógio real. O CI rodou às 21h59 em Brasília, a regra "este horário já passou" recusou a marcação e o teste caiu sem nenhum defeito no código.
 - Regra: teste que marca, remarca ou confere horário do dia usa `RelogioParado` (12/11/2026, 10h), em TelasSobreOBanco.CriarAsync(s => s.AddSingleton<IRelogio>(new RelogioParado())), ou um horário calculado a partir do relógio do teste. Nunca use hora fixa com o relógio real.
+
+## 45. Reprovação da carga precisa do registro do servidor no artefato
+
+- O que aconteceu (v101, 02/12): a carga reprovou por 1 "nao-ficou-pronta" em /recepcao/pacientes (1 de 765 medidas). O retrato tirado depois do tempo esgotado mostrava a tela JÁ pronta (título, nada carregando) e o servidor não tinha nenhum "fail:". Para achar a causa, faltou o servidor.log da carga: com `CDML_CARGA_SAIDA` relativo, a pasta caía dentro de `bin/` e o artefato subiu sem ela.
+- Regra: pasta de saída de robô no CI é caminho absoluto (`${{ github.workspace }}/TestResults/...`). Confira no zip do artefato que o relatório e o servidor.log estão lá.
+- A carga agora diz QUANDO a tela ficou pronta depois do tempo esgotado ("pronta só em N s" ou "nem em 60 s") e lista os "warn:" do servidor na janela (não reprovam). A tela lenta continua reprovando.

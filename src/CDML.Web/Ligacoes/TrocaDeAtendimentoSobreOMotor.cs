@@ -21,6 +21,9 @@ public interface ITrocaDeAtendimentoNaTela
 
     /// <summary>Campos da tela: "Valor", "Motivo", "Detalhe".</summary>
     Task<TrocaNaResposta> AjustarValorAsync(Guid agendamentoId, decimal? valor, MotivoDoAjusteDeValor? motivo, string? detalhe, CancellationToken ct = default);
+
+    /// <summary>v101: a troca por um mais barato depois de atendido ou pago, sem a permissão: vira um recado para a gerência.</summary>
+    Task<ResultadoDaAcao> PedirAoGerenteAsync(Guid agendamentoId, Guid? tipoId, CancellationToken ct = default);
 }
 
 /// <summary>A troca sobre IServicoDaTrocaDeAtendimento: só tradução (campo vazio vira o erro do campo, sem chamar o motor).</summary>
@@ -58,6 +61,10 @@ public sealed class TrocaDeAtendimentoSobreOMotor(IServicoDaTrocaDeAtendimento s
 
         return Resposta(await servico.AjustarValorAsync(agendamentoId, valor!.Value, motivo!.Value, detalhe, ct), $"Valor ajustado para {Formato.Dinheiro(valor.Value)}.");
     }
+
+    public async Task<ResultadoDaAcao> PedirAoGerenteAsync(Guid agendamentoId, Guid? tipoId, CancellationToken ct = default) =>
+        SemTipo(tipoId)?.Resultado
+        ?? Traducao.Criado(await servico.PedirAoGerenteAsync(agendamentoId, tipoId!.Value, ct), "Pedido enviado à gerência: o recado está em Recados.", Campos);
 
     private static TrocaNaResposta? SemTipo(Guid? tipoId) =>
         tipoId is null ? new TrocaNaResposta(Traducao.Faltando((true, "Tipo", "Escolha o novo atendimento."))!, null) : null;

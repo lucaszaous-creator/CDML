@@ -23,7 +23,7 @@ namespace CDML.Aplicacao.Recepcao;
 /// O repasse e o RDO leem o tipo do agendamento na hora: depois da troca, seguem o tipo novo sem passo a mais. Por isso a troca
 /// não se faz em mês fechado (o RDO e o repasse dele já foram conferidos): reabre-se o mês no Financeiro.
 /// </summary>
-public sealed class ServicoDaTrocaDeAtendimento(IDadosDoFinanceiro dados, IUsuarioAtual usuario, IRelogio relogio, ICalendarioDeDiasUteis calendario)
+public sealed partial class ServicoDaTrocaDeAtendimento(IDadosDoFinanceiro dados, IUsuarioAtual usuario, IRelogio relogio, ICalendarioDeDiasUteis calendario)
     : BaseDaRecepcao(dados, usuario, relogio, calendario), IServicoDaTrocaDeAtendimento
 {
     public const string OrigemDaTroca = "Troca de atendimento";
@@ -107,9 +107,15 @@ public sealed class ServicoDaTrocaDeAtendimento(IDadosDoFinanceiro dados, IUsuar
             // O pacote confere o tipo NOVO (antes de gravar, sem mexer no agendamento): a prévia já diz se ele cobre ou não.
             var pacote = new Pacotes((await PacoteQueCobre.DoAtendimentoAsync(Dados, a, Hoje, ct).ConfigureAwait(false))?.Nome,
                 await PacoteDoTipoAsync(a, tipo.Natureza, tipo.CodigoDoProcedimento, ct).ConfigureAwait(false));
+            var pedeOGerente = PedeOGerente(a, titulo, valorAntes, novo);
+            if (gravar && pedeOGerente is not null) throw new RegraVioladaException(pedeOGerente, "tipo");
+            var avisoDoRepasse = await RepasseFechadoAsync(a, antes, tipo, gravar, ct).ConfigureAwait(false);
             if (gravar) a.TrocarTipoDeAtendimento(tipo.Id, tipo.Natureza, tipo.CodigoDoProcedimento, duracao);
             previa = await AcertarAsync(a, titulo, novo, $"{OrigemDaTroca}: de {antes} para {tipo.Nome}", OrigemDaTroca, gravar, ct, pacote).ConfigureAwait(false);
-            previa = previa with { De = antes, Para = tipo.Nome, ValorDe = previa.ValorDe ?? valorAntes, AvisoDoHorario = aviso };
+            previa = previa with
+            {
+                De = antes, Para = tipo.Nome, ValorDe = previa.ValorDe ?? valorAntes, AvisoDoHorario = aviso, AvisoDoRepasse = avisoDoRepasse, PedeOGerente = pedeOGerente,
+            };
         }
 
         if (gravar)

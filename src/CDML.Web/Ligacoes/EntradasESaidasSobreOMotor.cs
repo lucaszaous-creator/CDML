@@ -18,7 +18,7 @@ public sealed class EntradasESaidasSobreOMotor(IServicoDasEntradasESaidas servic
     public Task<IReadOnlyList<CategoriaDeSaida>> CategoriasDeSaidaAsync(CancellationToken ct = default) => servico.CategoriasDeSaidaAsync(ct);
 
     public async Task<ResultadoDaAcao> LancarSaidaAsync(decimal? valor, FormaNoBalcao? forma, string? motivo, Guid? categoriaId, Guid chave, bool confirmouNegativo = false,
-        CancellationToken ct = default)
+        Guid? agendamentoId = null, CancellationToken ct = default)
     {
         if (Traducao.Faltando(
                 (valor is not > 0, "Valor", "Informe o valor da saída (maior que zero)."),
@@ -29,7 +29,7 @@ public sealed class EntradasESaidasSobreOMotor(IServicoDasEntradasESaidas servic
             return falta;
         }
 
-        var r = await servico.LancarSaidaAsync(new SaidaInformada(valor!.Value, forma!.Value, motivo!, categoriaId!.Value, chave, confirmouNegativo), ct);
+        var r = await servico.LancarSaidaAsync(new SaidaInformada(valor!.Value, forma!.Value, motivo!, categoriaId!.Value, chave, confirmouNegativo, agendamentoId), ct);
         return Traducao.Criado(r, $"Saída lançada: {Formato.Dinheiro(valor.Value)} em {RegrasDoBalcao.Nome(forma.Value)}.", Campos);
     }
 

@@ -162,6 +162,7 @@
         {
             @if (_rSaida is { Ok: false, Erros.Count: 0 } rs) {<Aviso Tipo="erro" data-recusa>@rs.Mensagem</Aviso>}
             @if (PedeConfirmacao(s) is { } negativo) {<Aviso Tipo="atencao" data-confirmar-negativo>@negativo</Aviso>}
+            @if (s.AgendamentoId is not null) {<Aviso Tipo="info" Compacto="true" data-devolucao-do-atendimento>Devolução ligada ao atendimento: se o repasse do profissional é por percentual, ele sai também do valor devolvido.</Aviso>}
             <div class="acao-campos">
                 <CampoDinheiro Rotulo="Valor" Id="ls-valor" Valor="s.Valor" ValorChanged="v => s.Valor = v" Erro="@_rSaida?.Erro("Valor")" data-foco />
                 @if (_categorias is null)
@@ -221,6 +222,8 @@
 
     [SupplyParameterFromQuery(Name = "motivo")] public string? MotivoNaUrl { get; set; }
 
+    [SupplyParameterFromQuery(Name = "atendimento")] public Guid? AtendimentoNaUrl { get; set; }
+
     private static readonly FormaNoBalcao[] Ordem = [FormaNoBalcao.Dinheiro, FormaNoBalcao.Pix, FormaNoBalcao.CartaoDeDebito, FormaNoBalcao.CartaoDeCredito];
     private static readonly IReadOnlyList<Opcao> OpcoesDeForma = Ordem.Select(f => new Opcao(f.ToString(), Rotulo(f))).ToList();
     private const string FiltroQuem = "quem", FiltroForma = "forma";
@@ -243,6 +246,7 @@
         public string? Forma { get; set; } = nameof(FormaNoBalcao.Dinheiro);
         public string? Categoria { get; set; }
         public string? Motivo { get; set; }
+        public Guid? AgendamentoId { get; set; } // v101: a devolução da troca, ligada ao atendimento (o repasse percentual desconta o devolvido)
         public Guid Chave { get; } = Guid.NewGuid();
     }
 
@@ -258,6 +262,7 @@
             await AbrirSaidaAsync();
             if (decimal.TryParse(ValorNaUrl, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v) && v > 0) _saida!.Valor = v;
             if (!string.IsNullOrWhiteSpace(MotivoNaUrl)) _saida!.Motivo = MotivoNaUrl.Trim()[..Math.Min(200, MotivoNaUrl.Trim().Length)];
+            _saida!.AgendamentoId = AtendimentoNaUrl;
             if (!string.IsNullOrWhiteSpace(MotivoNaUrl) && _categorias?.FirstOrDefault(c => c.Nome.Contains("devolu", StringComparison.OrdinalIgnoreCase)) is { } dev) _saida!.Categoria = dev.Id.ToString();
         }
     }
@@ -379,7 +384,7 @@
         if (_saida is not { } s) return;
         var confirmou = PedeConfirmacao(s) is not null;
         _rSaida = await Servico.LancarSaidaAsync(s.Valor, Enum.TryParse<FormaNoBalcao>(s.Forma, out var f) ? f : null, s.Motivo,
-            Guid.TryParse(s.Categoria, out var c) ? c : null, s.Chave, confirmou);
+            Guid.TryParse(s.Categoria, out var c) ? c : null, s.Chave, confirmou, s.AgendamentoId);
         if (_rSaida.Erro("Confirmar") is { } frase)
         {
             (_negativo, _rSaida) = ((s.Valor, s.Forma, frase), null);

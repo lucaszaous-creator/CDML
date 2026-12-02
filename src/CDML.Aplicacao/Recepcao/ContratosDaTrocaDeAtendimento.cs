@@ -31,8 +31,13 @@ public sealed record TrocaNaTela(Guid AgendamentoId, string Paciente, string Pro
 /// paciente pelo fluxo de devolução (nada sai sozinho).
 /// </summary>
 /// <param name="AvisoDoHorario">A duração nova passa do horário (encosta no próximo paciente): só avisa, ninguém é movido.</param>
+/// <param name="AvisoDoRepasse">v101: o repasse deste atendimento já foi fechado; a diferença entra como ajuste no próximo repasse.</param>
+/// <param name="PedeOGerente">
+/// v101: trocar por um mais barato depois de atendido ou pago é desconto: sem a permissão de ajustar o valor, a prévia explica, a
+/// troca fica desabilitada e a tela oferece "Pedir ao gerente".
+/// </param>
 public sealed record PreviaDaTroca(string De, string Para, decimal? ValorDe, decimal? ValorPara, decimal Pago, decimal AReceber, decimal ADevolver, bool Convenio,
-    string? Cobertura, string? AvisoDoHorario);
+    string? Cobertura, string? AvisoDoHorario, string? AvisoDoRepasse = null, string? PedeOGerente = null);
 
 public interface IServicoDaTrocaDeAtendimento
 {
@@ -57,4 +62,10 @@ public interface IServicoDaTrocaDeAtendimento
     /// explicação) e a trilha; o dinheiro segue a mesma regra da troca. Campos de erro: "valor", "motivo", "detalhe".
     /// </summary>
     Task<Resultado<PreviaDaTroca>> AjustarValorAsync(Guid agendamentoId, decimal valor, MotivoDoAjusteDeValor motivo, string? detalhe, CancellationToken ct = default);
+
+    /// <summary>
+    /// Recepcao.Agendar. v101: a troca por um mais barato depois de atendido ou pago, sem a permissão de ajustar o valor, vira um
+    /// recado para a gerência (com o paciente, o de/para e os valores). Um pedido aberto igual não se repete. Campo de erro: "tipo".
+    /// </summary>
+    Task<Resultado<Guid>> PedirAoGerenteAsync(Guid agendamentoId, Guid tipoId, CancellationToken ct = default);
 }

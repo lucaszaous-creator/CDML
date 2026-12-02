@@ -195,6 +195,7 @@ public sealed class ServicoDoAtendimento(IDadosDoFinanceiro dados, IUsuarioAtual
             {
                 a.MarcarAtendido(Autor, Agora);
                 Auditar("recepcao.atendido", nameof(Agendamento), a.Id, $"Atendido às {Agora:HH\\:mm}");
+                await RepasseDaTroca.AbaterAsDevolucoesAnterioresAsync(Dados, a, Hoje, Autor, Agora, ct).ConfigureAwait(false);
                 if (a.ConvenioId is null) await BaixarSessaoDoPacoteAsync(a, ct).ConfigureAwait(false); // idempotente: a da chegada não sai de novo
                 await RetornoDoAtendimento.GerarSemSalvarAsync(Dados, a, Autor, Agora, ct).ConfigureAwait(false);
             }
@@ -245,6 +246,7 @@ public sealed class ServicoDoAtendimento(IDadosDoFinanceiro dados, IUsuarioAtual
                 {
                     sozinho.MarcarAtendido(Autor, Agora);
                     Auditar("recepcao.atendido", nameof(Agendamento), sozinho.Id, $"Atendido às {Agora:HH\\:mm}");
+                    await RepasseDaTroca.AbaterAsDevolucoesAnterioresAsync(Dados, sozinho, Hoje, Autor, Agora, ct).ConfigureAwait(false);
                     await RetornoDoAtendimento.GerarSemSalvarAsync(Dados, sozinho, Autor, Agora, ct).ConfigureAwait(false);
                 }
 
